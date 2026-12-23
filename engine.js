@@ -5,8 +5,9 @@
  * the sheets (which also brings in what other phones added). Loaded before the app's own script. */
 (function () {
   'use strict';
-  var WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories'];
-  var ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf'];
+  var WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
+    'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour'];
+  var ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
   var DB = 'smt-ledger', ST = 'kv';
   var conf = null, outbox = [], errors = [], last = 0, syncing = null, readyRes, ready = new Promise(function (r) { readyRes = r; });
 

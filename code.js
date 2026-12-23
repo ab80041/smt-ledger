@@ -19,6 +19,8 @@
  *   bordered table filling the page, bold given amounts, a total row per currency, page numbers in the footer.
  * Version 2.0: phone app that works offline. The phone keeps its own copy of the sheet, runs this same code on it,
  *   and sends its changes here when it has internet (doPost API). See "Phone app (offline) API" below.
+ * Version 2.1: Labour (karigar): families who make products from our material are paid per piece. Pieces received
+ *   x rate = what we owe them; payments (also in the cash book) bring it to nil. One rate list for everyone.
  *
  * Sheets are made automatically. Columns are only ever added at the end, never renamed or moved,
  * so updates never break old data. Dates are stored as text yyyy-MM-dd.
@@ -30,6 +32,9 @@ const SHEETS = {
   Cash: ['id', 'date', 'type', 'category', 'party', 'amount', 'method', 'note', 'receiptUrl', 'user', 'createdAt', 'updatedAt', 'ref', 'currency'],
   Categories: ['name', 'active'],
   Settings: ['key', 'value'],
+  Workers: ['id', 'name', 'phone', 'note', 'active', 'createdAt'],
+  Rates: ['product', 'rate', 'active'],
+  Labour: ['id', 'date', 'workerId', 'type', 'product', 'qty', 'rate', 'amount', 'method', 'note', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'grp'],
   Sync: ['opId', 'at', 'fn', 'device', 'result']   // changes received from the phone app (so a change is never applied twice)
 };
 const DEFAULTS = {
@@ -215,7 +220,9 @@ function part_(o) { o.partial = true; o.today = today_(); return o; }
 function getData() {
   ensureSetup_();
   const k = khataData_();
-  return { settings: settings_(), people: k.people, khata: k.khata, cash: cashBook_(k.khata, k.people), categories: categories_(), today: today_() };
+  const l = labourData_();
+  return { settings: settings_(), people: k.people, khata: k.khata, cash: cashBook_(k.khata, k.people), categories: categories_(), today: today_(),
+    workers: l.workers, labour: l.labour, rates: l.rates };
 }
 
 /* ---------------- Khata ---------------- */
@@ -465,6 +472,14 @@ function cashBook_(khata, people) {
     g.note = [g.note0, 'Split: ' + g.parts.join(' + ')].filter(Boolean).join(' · ');
     delete g.note0; delete g.parts; out.push(g);
   });
+  // labour payments taken from the cash book
+  const wn = {};
+  workers_().forEach(function (w) { wn[w.id] = w.name; });
+  labourRows_().forEach(function (e) {
+    if (e.type !== 'pay' || !e.inCash) return;
+    out.push({ id: 'l:' + e.id, date: e.date, type: 'out', category: 'Labour (karigar)', party: wn[e.workerId] || '', amount: e.amount, method: e.method, note: e.note,
+      receiptUrl: '', user: e.user, at: e.at, source: 'labour', ref: e.ref, workerId: e.workerId, currency: 'PKR' });
+  });
   return out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at; });
 }
 function cashPart_() { const k = khataData_(); return part_({ cash: cashBook_(k.khata, k.people) }); }
@@ -685,15 +700,18 @@ function stDoc_(s, p, sections, from, to, no, opt) {
   const NAME = { PKR: 'RUPEES', RMB: 'RMB CASH', ALIPAY: 'ALIPAY', ALL: 'ALL CURRENCIES IN RUPEES' };
   const UNIT = { PKR: 'amounts in Rs', RMB: 'amounts in RMB', ALIPAY: 'amounts in RMB', ALL: 'amounts in Rs · RMB at ' + opt.rate };
   const money = function (v, C) { return rs2_(Math.abs(v), C === 'ALIPAY' ? 'RMB' : C === 'ALL' ? 'PKR' : C); };
-  const state = function (v) { return v > 0 ? 'to pay' : v < 0 ? 'paid extra' : 'settled'; };
+  // words: a khata statement (customer owes us) or a labour statement (we owe the family for their work)
+  const W = opt.labour ? { title: 'LABOUR STATEMENT', short: 'Labour statement', who: 'Family', c1: 'Work done', c2: 'Paid', due: 'we owe', extra: 'advance paid', tDue: 'WE OWE', tExtra: 'ADVANCE', sign: 'Family signature' }
+    : { title: 'ACCOUNT STATEMENT', short: 'Account statement', who: 'Customer', c1: 'Given', c2: 'Received', due: 'to pay', extra: 'paid extra', tDue: 'LEFT TO PAY', tExtra: 'PAID EXTRA', sign: 'Customer signature' };
+  const state = function (v) { return v > 0 ? W.due : v < 0 ? W.extra : 'settled'; };
   const lines = function (t) { return Math.max(1, Math.ceil(String(t).length / ST_.chars)); };
   const signed = function (v) { return (v < 0 ? '−' : '') + n_(v); };
 
   const header = function (first) {
-    if (!first) return '<table class="hd"><tr><td><b style="font-size:13px">' + e_(s.name) + '</b> <span class="sub">· Account statement · ' + e_(p.name) + '</span></td>' +
+    if (!first) return '<table class="hd"><tr><td><b style="font-size:13px">' + e_(s.name) + '</b> <span class="sub">· ' + W.short + ' · ' + e_(p.name) + '</span></td>' +
       '<td style="text-align:right" class="sub">' + e_(no) + '</td></tr></table>';
-    return '<table class="hd"><tr><td><div class="brand">' + e_(s.name) + '</div></td><td><div class="ttl">ACCOUNT STATEMENT</div></td></tr>' +
-      '<tr><td style="padding-top:8px"><span class="k">Customer </span><b style="font-size:12.5px">' + e_(p.name) + '</b>' + (p.phone ? ' <span class="sub">· ' + e_(p.phone) + '</span>' : '') + '</td>' +
+    return '<table class="hd"><tr><td><div class="brand">' + e_(s.name) + '</div></td><td><div class="ttl">' + W.title + '</div></td></tr>' +
+      '<tr><td style="padding-top:8px"><span class="k">' + W.who + ' </span><b style="font-size:12.5px">' + e_(p.name) + '</b>' + (p.phone ? ' <span class="sub">· ' + e_(p.phone) + '</span>' : '') + '</td>' +
       '<td style="padding-top:8px;text-align:right"><span class="k">Statement no. </span><b>' + e_(no) + '</b> &nbsp; <span class="k">Period </span><b>' + date_(from) + ' – ' + date_(to) + '</b></td></tr></table>' +
       // one line of balances instead of boxes
       '<table class="strip" bgcolor="#f1f1f3"><tr><td bgcolor="#f1f1f3" style="padding:7px 12px"><span class="k">Balance </span>' + (opt.overview || sections).concat(opt.overview ? sections : []).map(function (x) {
@@ -702,7 +720,7 @@ function stDoc_(s, p, sections, from, to, no, opt) {
       }).join('<span class="s">|</span>') + '</td></tr></table>' + (opt.note ? '<div class="sub" style="margin-top:3px;font-size:9.5px">' + e_(opt.note) + '</div>' : '');
   };
   const G1 = '#ececef', G2 = '#e1e1e5';   // header grey, total grey (also as bgcolor: Google's PDF converter ignores CSS backgrounds)
-  const thead = '<tr bgcolor="' + G1 + '"><th bgcolor="' + G1 + '" style="width:74px">Date</th><th bgcolor="' + G1 + '">Details</th><th bgcolor="' + G1 + '" class="r" style="width:92px">Given</th><th bgcolor="' + G1 + '" class="r" style="width:92px">Received</th><th bgcolor="' + G1 + '" class="r" style="width:100px">Balance</th></tr>';
+  const thead = '<tr bgcolor="' + G1 + '"><th bgcolor="' + G1 + '" style="width:74px">Date</th><th bgcolor="' + G1 + '">Details</th><th bgcolor="' + G1 + '" class="r" style="width:92px">' + W.c1 + '</th><th bgcolor="' + G1 + '" class="r" style="width:92px">' + W.c2 + '</th><th bgcolor="' + G1 + '" class="r" style="width:100px">Balance</th></tr>';
   const band = function (x, cont) { return '<tr class="bd"><td colspan="5"><span class="mk"></span>' + NAME[x.currency] + (cont ? ' (continued)' : '') + ' <span class="u">· ' + UNIT[x.currency] + '</span></td></tr>'; };
   const rowHtml = function (r) {
     if (r.empty) return '<tr><td colspan="5" class="note" style="text-align:center">No entries in this period.</td></tr>';
@@ -711,10 +729,10 @@ function stDoc_(s, p, sections, from, to, no, opt) {
       '<td class="r gv">' + (r.gave ? n_(r.amount) : '') + '</td><td class="r gt">' + (r.gave ? '' : n_(r.amount)) + '</td><td class="r bl">' + signed(r.balance) + '</td></tr>';
   };
   const totalRow = function (x) {
-    return '<tr class="tt" bgcolor="' + G2 + '"><td bgcolor="' + G2 + '">' + (!showBand ? '' : x.currency === 'ALL' ? 'ALL' : NAME[x.currency]) + '</td><td bgcolor="' + G2 + '">' + (x.closing > 0 ? 'LEFT TO PAY' : x.closing < 0 ? 'PAID EXTRA' : 'TOTAL') + '</td><td bgcolor="' + G2 + '" class="r tg">' + n_(x.gave) + '</td>' +
+    return '<tr class="tt" bgcolor="' + G2 + '"><td bgcolor="' + G2 + '">' + (!showBand ? '' : x.currency === 'ALL' ? 'ALL' : NAME[x.currency]) + '</td><td bgcolor="' + G2 + '">' + (x.closing > 0 ? W.tDue : x.closing < 0 ? W.tExtra : 'TOTAL') + '</td><td bgcolor="' + G2 + '" class="r tg">' + n_(x.gave) + '</td>' +
       '<td bgcolor="' + G2 + '" class="r tr">' + n_(x.got) + '</td><td bgcolor="' + G2 + '" class="r big">' + (x.closing ? money(x.closing, x.currency) : 'Settled') + '</td></tr><tr class="gap"><td colspan="5"></td></tr>';
   };
-  const signs = '<table class="sg"><tr>' + ['Prepared by', 'Received / checked by', 'Customer signature'].map(function (l, i) {
+  const signs = '<table class="sg"><tr>' + ['Prepared by', 'Received / checked by', W.sign].map(function (l, i) {
     return '<td>' + (i === 0 && s.signImg ? '<img src="' + s.signImg + '" style="max-height:40px;max-width:160px;display:block;margin:-40px 0 0">' : '') +
       '<div class="ln">' + l + (i === 0 && s.signName ? ' · ' + e_(s.signName) : '') + '<span style="float:right">Date: ' + (i === 0 ? date_(today_()) : '__________') + '</span></div></td>';
   }).join('') + '</tr></table>';
@@ -726,7 +744,7 @@ function stDoc_(s, p, sections, from, to, no, opt) {
     const rows = [];
     if (x.opening) rows.push({ bf: true, date: x.from, balance: x.opening, h: ST_.row });
     x.rows.forEach(function (e) {
-      const det = e.cvt ? stDetails_(e).split(' · ').reduce(function (a, y, i) { return a.concat(i === 1 ? [e.cvt, y] : [y]); }, []).concat(stDetails_(e).indexOf(' · ') < 0 ? [e.cvt] : []).join(' · ') : stDetails_(e);
+      const det = e.lab ? e.lab : e.cvt ? stDetails_(e).split(' · ').reduce(function (a, y, i) { return a.concat(i === 1 ? [e.cvt, y] : [y]); }, []).concat(stDetails_(e).indexOf(' · ') < 0 ? [e.cvt] : []).join(' · ') : stDetails_(e);
       rows.push({ date: e.date, det: det, proof: !!e.proofUrl, gave: e.type === 'gave', amount: e.amount, balance: e.balance, h: ST_.row + (lines(det) - 1) * ST_.rowLine });
     });
     if (!rows.length) rows.push({ empty: true, h: ST_.row });
@@ -884,8 +902,9 @@ function duesPdf() {
  * Changes already received are skipped (Sync sheet), so sending twice never doubles anything. Then the phone gets a
  * fresh copy of every sheet, which also brings in what other phones added.
  * Deploy as a web app (Execute as: Me, Who has access: Anyone) and give the phone the link and the key from Settings. */
-const API_WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories'];
-const API_ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf'];
+const API_WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
+  'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour'];
+const API_ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
 
 function apiKey_() {
   const p = PropertiesService.getScriptProperties();
@@ -950,5 +969,172 @@ function applyOps_(ops, device) {
   });
   if (log.length) appendRows_('Sync', log);
   return results;
+}
+
+/* ---------------- Labour (karigar): families paid per piece ----------------
+ * "work" rows: pieces received (product, qty, rate, amount = qty x rate) = what we owe them.
+ * "pay" rows: what we paid them (also spending in the cash book when inCash). Balance = work - paid:
+ * more than 0 = we still owe them; less than 0 = advance (paid before the work). One delivery can have several
+ * products: each product is its own row, sharing a group id. */
+function workers_() {
+  return read_('Workers').map(function (w) {
+    return { _row: w._row, id: String(w.id), name: String(w.name), phone: String(w.phone || ''), note: String(w.note || ''), active: String(w.active) !== 'no', createdAt: at_(w.createdAt) };
+  });
+}
+function worker_(id) {
+  const w = workers_().find(function (x) { return x.id === String(id); });
+  if (!w) throw new Error('Family not found. Please reload.');
+  return w;
+}
+function rates_() {
+  return read_('Rates').filter(function (r) { return String(r.active) !== 'no' && str_(r.product); })
+    .map(function (r) { return { product: str_(r.product), rate: num_(r.rate) }; });
+}
+function labourRows_() {
+  return read_('Labour').map(function (e) {
+    return { _row: e._row, id: String(e.id), date: String(e.date), workerId: String(e.workerId), type: String(e.type) === 'pay' ? 'pay' : 'work',
+      product: String(e.product || ''), qty: num_(e.qty), rate: num_(e.rate), amount: num_(e.amount), method: String(e.method || ''), note: String(e.note || ''),
+      inCash: String(e.inCash) === 'yes', user: String(e.user || ''), at: at_(e.createdAt), ref: String(e.ref || ''), grp: String(e.grp || '') };
+  });
+}
+function labourData_() {
+  const workers = workers_(), rows = labourRows_(), by = {};
+  workers.forEach(function (w) { w.earned = 0; w.paid = 0; w.pieces = 0; w.count = 0; w.last = ''; by[w.id] = w; delete w._row; });
+  rows.forEach(function (e) {
+    const w = by[e.workerId];
+    delete e._row;
+    if (!w) return;
+    if (e.type === 'work') { w.earned += e.amount; w.pieces += e.qty; } else w.paid += e.amount;
+    w.count++; if (e.date > w.last) w.last = e.date;
+  });
+  workers.forEach(function (w) { w.earned = r2_(w.earned); w.paid = r2_(w.paid); w.balance = r2_(w.earned - w.paid); });
+  rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at; });
+  return { workers: workers, labour: rows, rates: rates_() };
+}
+function labourPart_(extra) {
+  const l = labourData_(), k = khataData_();
+  return part_(Object.assign({ workers: l.workers, labour: l.labour, rates: l.rates, cash: cashBook_(k.khata, k.people) }, extra || {}));
+}
+
+function saveWorker(w) {
+  return withLock_(function () {
+    const name = str_(w.name);
+    if (!name) throw new Error('Enter the name.');
+    const all = workers_();
+    if (all.some(function (x) { return x.active && x.id !== String(w.id || '') && x.name.toLowerCase() === name.toLowerCase(); }))
+      throw new Error('There is already a family called ' + name + '.');
+    let id;
+    if (w.id) { const x = worker_(w.id); setRow_('Workers', x._row, [x.id, name, txt_(str_(w.phone)), str_(w.note), 'yes']); id = x.id; }
+    else { id = 'W' + nid_().toUpperCase(); appendRows_('Workers', [[id, name, txt_(str_(w.phone)), str_(w.note), 'yes', new Date()]]); }
+    return labourPart_({ savedWorker: id });
+  });
+}
+/** A family with entries is archived (history kept); one with none is removed. restore = bring back. */
+function deleteWorker(id, restore) {
+  return withLock_(function () {
+    const w = worker_(id);
+    if (restore) { setCell_('Workers', w._row, 'active', 'yes'); return labourPart_(); }
+    const has = labourRows_().some(function (e) { return e.workerId === w.id; });
+    if (has) setCell_('Workers', w._row, 'active', 'no'); else sheet_('Workers').deleteRow(w._row);
+    return labourPart_({ archived: has });
+  });
+}
+/** The rate list: [{ product, rate }]. Products taken off the list stay on old entries with their old rate. */
+function saveRates(list) {
+  return withLock_(function () {
+    const seen = {}, rows = [];
+    (list || []).forEach(function (r) {
+      const n = str_(r.product), rate = r2_(r.rate);
+      if (!n) return;
+      if (seen[n.toLowerCase()]) throw new Error(n + ' is in the list twice.');
+      if (!(rate > 0)) throw new Error('Enter the pay per piece for ' + n + '.');
+      seen[n.toLowerCase()] = 1; rows.push([n, rate, 'yes']);
+    });
+    const sh = sheet_('Rates'), last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, 3).setValues(Array.from({ length: last - 1 }, function () { return ['', '', '']; }));
+    if (rows.length) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+    return labourPart_();
+  });
+}
+/** Pieces received: { grp (when editing), workerId, date, note, lines: [{ product, qty, rate }] }. */
+function saveWork(e) {
+  return withLock_(function () {
+    const w = worker_(e.workerId), date = ymd_(e.date) || today_();
+    const rates = {}; rates_().forEach(function (r) { rates[r.product.toLowerCase()] = r.rate; });
+    const lines = (e.lines || []).map(function (l) {
+      const product = str_(l.product), qty = r2_(l.qty), rate = r2_(l.rate !== undefined && l.rate !== '' ? l.rate : rates[product.toLowerCase()]);
+      return { product: product, qty: qty, rate: rate };
+    }).filter(function (l) { return l.product || l.qty; });
+    if (!lines.length) throw new Error('Add the pieces received.');
+    lines.forEach(function (l) {
+      if (!l.product) throw new Error('Choose the product.');
+      if (!(l.qty > 0)) throw new Error('Enter how many pieces of ' + l.product + '.');
+      if (!(l.rate > 0)) throw new Error('Enter the pay per piece for ' + l.product + '.');
+    });
+    const all = labourRows_(), old = e.grp ? all.filter(function (x) { return x.grp === String(e.grp) && x.type === 'work'; }) : [];
+    if (e.grp && !old.length) throw new Error('Entry not found. Please reload.');
+    const grp = old.length ? old[0].grp : 'G' + nid_().toUpperCase();
+    const user = old.length ? old[0].user : user_(), at = old.length && old[0].at ? new Date(old[0].at) : new Date();
+    const rows = lines.map(function (l, i) {
+      return ['L' + nid_().toUpperCase() + i, txt_(date), w.id, 'work', l.product, l.qty, l.rate, r2_(l.qty * l.rate), '', str_(e.note), '', user, at, old.length ? new Date() : '', '', grp];
+    });
+    old.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Labour').deleteRow(r); });
+    appendRows_('Labour', rows);
+    return labourPart_({ savedGroup: grp });
+  });
+}
+/** A payment: { id (when editing), workerId, date, amount, method, note, inCash, ref }. */
+function saveLabourPay(e) {
+  return withLock_(function () {
+    const w = worker_(e.workerId), amount = r2_(e.amount);
+    if (!(amount > 0)) throw new Error('Enter the amount.');
+    const date = ymd_(e.date) || today_();
+    const old = e.id ? labourRows_().find(function (x) { return x.id === String(e.id) && x.type === 'pay'; }) : null;
+    if (e.id && !old) throw new Error('Entry not found. Please reload.');
+    const row = [old ? old.id : 'L' + nid_().toUpperCase(), txt_(date), w.id, 'pay', '', '', '', amount, str_(e.method) || 'Cash', str_(e.note), e.inCash ? 'yes' : '',
+      old ? old.user : user_(), old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), ''];
+    if (old) setRow_('Labour', old._row, row); else appendRows_('Labour', [row]);
+    return labourPart_();
+  });
+}
+/** Deletes a payment, or a whole delivery (all its products). */
+function deleteLabour(id) {
+  return withLock_(function () {
+    const all = labourRows_(), x = all.find(function (r) { return r.id === String(id); });
+    if (!x) throw new Error('Entry not found. Please reload.');
+    const rows = x.grp ? all.filter(function (r) { return r.grp === x.grp; }) : [x];
+    rows.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Labour').deleteRow(r); });
+    return labourPart_();
+  });
+}
+/** A family's statement for a period: oldest first with the running balance (what we owe them). */
+function labourStatement(id, from, to) {
+  const w = worker_(id), d = period_(from, to, true);
+  const rows = labourRows_().filter(function (e) { return e.workerId === w.id; }).sort(byDate_);
+  if (!ymd_(from)) d.from = rows.length ? rows[0].date : d.to;
+  let opening = 0, bal = 0, earned = 0, paid = 0, pieces = 0;
+  const inRange = [];
+  rows.forEach(function (e) {
+    const v = e.type === 'work' ? e.amount : -e.amount;
+    if (e.date < d.from) { opening += v; return; }
+    if (e.date > d.to) return;
+    if (!inRange.length) bal = opening;
+    bal += v; if (e.type === 'work') { earned += e.amount; pieces += e.qty; } else paid += e.amount;
+    delete e._row; e.balance = r2_(bal); inRange.push(e);
+  });
+  delete w._row;
+  return { worker: w, from: d.from, to: d.to, opening: r2_(opening), rows: inRange, earned: r2_(earned), paid: r2_(paid), pieces: r2_(pieces), closing: r2_(opening + earned - paid) };
+}
+/** PDF of a family's statement, in the same ledger style as the khata statement. */
+function labourStatementPdf(id, from, to) {
+  const st = labourStatement(id, from, to), s = settings_(), w = st.worker;
+  const sec = { currency: 'PKR', from: st.from, to: st.to, opening: st.opening, gave: st.earned, got: st.paid, closing: st.closing,
+    rows: st.rows.map(function (e) {
+      return { date: e.date, type: e.type === 'work' ? 'gave' : 'got', amount: e.amount, balance: e.balance, proofUrl: '',
+        lab: e.type === 'work' ? e.product + ' · ' + n_(e.qty) + ' pcs × ' + n_(e.rate) + (e.note ? ' · ' + e.note : '') : ['Paid', e.method && e.method !== 'Cash' ? e.method : '', e.note, e.ref ? 'Ref ' + e.ref : ''].filter(Boolean).join(' · ') };
+    }) };
+  const no = 'LS-' + w.id.slice(-4) + '-' + st.to.replace(/-/g, '');
+  const html = stDoc_(s, { name: w.name, phone: w.phone }, [sec], st.from, st.to, no, { labour: true, note: 'Pieces received in this period: ' + n_(st.pieces) });
+  return pdf_(html, 'Labour statement - ' + w.name + ' - ' + date_(st.from) + ' to ' + date_(st.to), 'Ledger labour statements');
 }
 

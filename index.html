@@ -155,6 +155,9 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 .fxeq{margin:-2px 0 0;font-size:14px;color:var(--mute)}.fxeq b{color:var(--ink)}
 .syncp{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 12px;min-height:34px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}.syncp.wait{color:var(--warn,#b45309);border-color:currentColor}.syncp.ok{color:var(--ok)}.syncp.err{color:var(--bad,#b42318);border-color:currentColor}
 #phoneBody{display:grid;gap:12px}.phst{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.phst>div{display:grid;gap:2px}.perr{display:grid;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px}.keyb{font:600 15px ui-monospace,Menlo,monospace;background:var(--soft);border-radius:10px;padding:10px 12px;word-break:break-all;user-select:all}
+.rtl,.wkl{display:grid;gap:10px}.rtr{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;align-items:center}.rti input{width:100%}
+.wkr{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px}.wkf{display:flex;justify-content:space-between;align-items:center}
+.fullpay{justify-content:center;border:1px dashed var(--line2);background:var(--soft);min-height:46px}
 .kpi b.k2{display:block;font-size:18px;line-height:24px;margin-top:2px}.chip.cur{font-size:10px;vertical-align:2px;margin-left:4px}.fld{display:grid;gap:6px}.fld .flab{font-size:13px;color:var(--mute,#6b6b6b)}.cseg{justify-self:start}.tools>.cseg{flex:0 0 auto}@media(max-width:640px){.tools>.cseg{flex:1 1 100%;display:grid}}
 .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:999px;padding:3px;gap:2px}
 .seg button{min-height:36px;padding:0 14px;background:none;font-size:14px}
@@ -272,6 +275,7 @@ a.chip{color:var(--info);background:var(--infoS)}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6"/></symbol>
  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20H20V8H6.5A2.5 2.5 0 0 1 4 5.5"/><path d="M16 14h.01"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
@@ -294,7 +298,7 @@ a.chip{color:var(--info);background:var(--infoS)}
 <div id="app" hidden>
  <header class="hdr"><div class="wrap hrow">
   <div class="brand"><div class="mk" id="bMk">S</div><b id="bName">SMT</b><span>Ledger</span></div>
-  <nav class="dnav" id="nav"><button data-v="khata">Khata</button><button data-v="cash">Cash book</button><button data-v="settings">Settings</button></nav>
+  <nav class="dnav" id="nav"><button data-v="khata">Khata</button><button data-v="cash">Cash book</button><button data-v="labour">Labour</button><button data-v="settings">Settings</button></nav>
   <button class="syncp" id="syncP" hidden></button>
   <button class="ico ghost" id="reload" aria-label="Refresh"><svg class="i"><use href="#i-sync"/></svg></button>
  </div></header>
@@ -332,6 +336,21 @@ a.chip{color:var(--info);background:var(--infoS)}
    <div class="card flush" id="cList"></div>
   </section>
 
+  <!-- LABOUR: families paid per piece -->
+  <section class="view" id="v-labour">
+   <div class="head"><div><h2>Labour</h2><p class="mute sm">Families who make products for you, paid per piece.</p></div>
+    <div class="acts"><button id="lRates"><svg class="i"><use href="#i-edit"/></svg>Rates</button><button class="pri" id="lAdd"><svg class="i"><use href="#i-plus"/></svg>Add family</button></div></div>
+   <div class="kpis" id="lKpi"></div>
+   <div class="tools"><input id="lQ" type="search" placeholder="Search family" aria-label="Search families"></div>
+   <div class="card flush" id="lList"></div>
+  </section>
+  <section class="view" id="v-worker">
+   <button class="back" id="wBack"><svg class="i"><use href="#i-back"/></svg>Labour</button>
+   <div class="phead" id="wHead"></div>
+   <div class="cards"><div class="card bal" id="wBal"></div><div class="card flush" id="wList"></div></div>
+   <div class="gg"><button class="g-in" id="wWork"><svg class="i"><use href="#i-down"/></svg>Pieces received</button><button class="g-out" id="wPay"><svg class="i"><use href="#i-up"/></svg>Pay</button></div>
+  </section>
+
   <!-- SETTINGS -->
   <section class="view" id="v-settings">
    <div class="head"><div><h2>Settings</h2><p class="mute sm">Shown on your statements and reminders.</p></div></div>
@@ -364,6 +383,7 @@ a.chip{color:var(--info);background:var(--infoS)}
  <nav class="bnav" id="bnav">
   <button data-v="khata"><svg class="i"><use href="#i-book"/></svg>Khata</button>
   <button data-v="cash"><svg class="i"><use href="#i-wallet"/></svg>Cash book</button>
+  <button data-v="labour"><svg class="i"><use href="#i-box"/></svg>Labour</button>
   <button data-v="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
  </nav>
 </div>
@@ -448,10 +468,10 @@ function set(d){if(d&&d.partial&&D){var n=Object.assign({},D);Object.keys(d).for
  $('loading').hidden=true;$('app').hidden=false;render()}
 function load(btn){return busy(btn,call('getData')).then(set)}
 function render(){var s=D.settings;$('bName').textContent=s.name||'SMT';$('bMk').textContent=(s.name||'S').trim().charAt(0).toUpperCase();
- renderKhata();if(view==='person')renderPerson();renderCash();renderSettings()}
-function go(v,pid){if(v==='person')PID=pid;view=v;document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
- var tab=v==='person'?'khata':v;document.querySelectorAll('#nav button,#bnav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
- document.body.classList.toggle('subpage',v==='person');if(v==='person')renderPerson();window.scrollTo(0,0)}
+ renderKhata();if(view==='person')renderPerson();renderCash();renderLabour();if(view==='worker')renderWorker();renderSettings()}
+function go(v,pid){if(v==='person')PID=pid;if(v==='worker')WID=pid;view=v;document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
+ var tab=v==='person'?'khata':v==='worker'?'labour':v;document.querySelectorAll('#nav button,#bnav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
+ document.body.classList.toggle('subpage',v==='person'||v==='worker');if(v==='person')renderPerson();if(v==='worker')renderWorker();window.scrollTo(0,0)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(!b||b.closest('#ov'))return;go(b.dataset.v)});
 $('reload').onclick=function(){if(window.__PHONE){var b=this;busy(b,window.__PHONE.syncNow()).then(function(){toast(window.__PHONE.waiting()?'Saved on this phone · will send when online':'Up to date')},function(){})}else load(this).then(function(){toast('Up to date')},function(){})};
 /* ---------- phone app: sync status in the header, refresh after a sync ---------- */
@@ -662,7 +682,7 @@ function renderCash(){var C=curCash(),t=D.today.slice(0,7),bal=cashBal(),K=CUR,K
  var last='';
  $('cList').innerHTML=L.length?L.map(function(c){var h=c.date!==last?'<div class="dhead">'+esc(dayHead(c.date))+'</div>':'';last=c.date;var i=c.type==='in';
   var title=i?'From '+(c.party||'—'):(c.party||c.category),meta=[i?'Received':c.party?c.category:'',c.method&&c.method!=='Cash'?c.method:'',c.ref?'Ref '+c.ref:'',c.note].filter(Boolean).join(' · ');
-  var ch=(c.source==='khata'?'<span class="chip">From khata</span>':'')+(c.receiptUrl?'<a class="chip" href="'+esc(c.receiptUrl)+'" target="_blank" rel="noopener" data-rc="1">'+(c.method&&c.method!=='Cash'?'Screenshot':'Receipt')+'</a>':'');
+  var ch=(c.source==='khata'?'<span class="chip">From khata</span>':c.source==='labour'?'<span class="chip">From labour</span>':'')+(c.receiptUrl?'<a class="chip" href="'+esc(c.receiptUrl)+'" target="_blank" rel="noopener" data-rc="1">'+(c.method&&c.method!=='Cash'?'Screenshot':'Receipt')+'</a>':'');
   return h+'<div class="row" data-c="'+esc(c.id)+'" tabindex="0"><div class="av '+(i?'in':'out')+'">'+ic(i?'down':'up')+'</div><div class="grow"><b>'+esc(title)+'</b><span>'+esc(meta||(i?'Received':c.category))+'</span>'+(ch?'<div class="chips">'+ch+'</div>':'')+'</div>'+
    '<div class="amt"><b class="'+(i?'gin':'rout')+'">'+(i?'+':'−')+rs2(c.amount,KD).replace('−','')+'</b></div></div>'}).join('')
   :empty('wallet',C.length?'Nothing here':K==='ALIPAY'?'No Alipay entries yet':K==='RMB'?'No RMB entries yet':'No entries yet',C.length?'Try another month or category.':K==='ALIPAY'?'Add RMB you receive and spend through Alipay. It is kept apart from cash.':K==='RMB'?'Add RMB cash you receive and spend here. It is kept apart from rupees.':'Add the money you set aside, then what you spend from it.',C.length?'':'<button class="pri" data-cadd="in">'+ic('plus')+'Money received</button>')}
@@ -671,7 +691,7 @@ $('cCur').addEventListener('click',function(e){var b=e.target.closest('[data-cur
 $('cIn').onclick=function(){cashDialog('in')};$('cOut').onclick=function(){cashDialog('out')};$('cSt').onclick=function(){statementDialog('cash')};
 $('cList').addEventListener('click',function(e){if(e.target.closest('[data-rc]'))return;var a=e.target.closest('[data-cadd]');if(a){cashDialog(a.dataset.cadd);return}
  var r=e.target.closest('[data-c]');if(!r)return;var c=(D.cash||[]).find(function(x){return x.id===r.dataset.c});if(!c)return;
- if(c.source==='khata'){go('person',c.personId);toast('This comes from '+(c.party||'the')+'\'s khata. Change it there.');return}cashDialog(c.type,c)});
+ if(c.source==='labour'){go('worker',c.workerId);toast('This is a payment to '+(c.party||'a family')+'. Change it in Labour.');return}if(c.source==='khata'){go('person',c.personId);toast('This comes from '+(c.party||'the')+'\'s khata. Change it there.');return}cashDialog(c.type,c)});
 $('cList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-c]');if(r)r.click()}});
 
 function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',category:'',party:'',method:'Cash',note:'',receiptUrl:'',ref:'',currency:CUR};type=c.type;var pf,sure=false,over=false,K=c.currency||'PKR';
@@ -795,6 +815,139 @@ $('sigF').addEventListener('change',function(){var f=this.files[0];this.value=''
   busy(null,call('saveSignature',u,$('sigN').value)).then(function(r){set(r);toast('Signature saved')},function(){renderSettings()})};im.onerror=function(){toast('This picture could not be read. Try a JPG or PNG.','err')};im.src=rd.result};rd.readAsDataURL(f)});
 $('sigX').onclick=function(){confirmBox('Remove your signature from statements?',function(){return call('saveSignature','',null).then(function(r){toast('Signature removed');return r})},'Remove')};
 $('sigN').addEventListener('change',function(){busy(null,call('saveSignature',null,this.value)).then(function(r){set(r);toast('Name saved')},function(){})});
+
+/* ================= LABOUR (karigar) ================= */
+// families who make products from our material; paid per piece. Balance = work done - paid (more than 0 = we owe them).
+var WID=null,LQ='';
+function worker(id){return (D.workers||[]).find(function(w){return w.id===id})}
+function wTxt(b){return b>0?'We owe them':b<0?'Advance paid':'Settled'}
+function renderLabour(){var W=D.workers||[],act=W.filter(function(w){return w.active}),t=D.today.slice(0,7),L=D.labour||[];
+ var owe=act.filter(function(w){return w.balance>0}),sum=function(f){return L.filter(f).reduce(function(a,e){return a+(e.type==='work'&&f.pcs?e.qty:e.amount)},0)};
+ var pcs=L.filter(function(e){return e.type==='work'&&e.date.slice(0,7)===t}).reduce(function(a,e){return a+e.qty},0);
+ var paid=L.filter(function(e){return e.type==='pay'&&e.date.slice(0,7)===t}).reduce(function(a,e){return a+e.amount},0);
+ $('lKpi').innerHTML='<div class="card kpi"><span>We owe</span><b class="rout">'+rs(owe.reduce(function(a,w){return a+w.balance},0))+'</b><small>'+owe.length+' of '+act.length+' '+(act.length===1?'family':'families')+'</small></div>'+
+  '<div class="card kpi"><span>Pieces received this month</span><b>'+nm(pcs)+'</b><small>'+esc(monName(t))+'</small></div>'+
+  '<div class="card kpi"><span>Paid this month</span><b class="gin">'+rs(paid)+'</b><small>'+esc(monName(t))+'</small></div>';
+ var q=LQ.toLowerCase().trim(),list=W.filter(function(w){return w.active&&(!q||w.name.toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return (b.balance>0)-(a.balance>0)||((b.last||'')<(a.last||'')?-1:(b.last||'')>(a.last||'')?1:a.name.localeCompare(b.name))});
+ $('lList').innerHTML=list.length?list.map(function(w){var b=w.balance;
+  return '<div class="row" data-w="'+esc(w.id)+'" tabindex="0"><div class="av">'+esc(initials(w.name))+'</div><div class="grow"><b>'+esc(w.name)+'</b><span>'+esc([w.last?'Last entry '+fds(w.last):'No entries yet',w.pieces?nm(w.pieces)+' pcs made':'',w.phone].filter(Boolean).join(' · '))+'</span></div>'+
+   '<div class="amt">'+(b?'<b class="'+(b>0?'rout':'')+'">'+rs2(Math.abs(b))+'</b><span>'+wTxt(b)+'</span>':'<b><span style="font-size:15px;color:var(--ok)">Settled</span></b>')+'</div></div>'}).join('')
+  :W.filter(function(w){return w.active}).length?empty('people','Nobody here','Try another name.'):empty('people','No families yet','Add a family who makes products for you, then set the pay per piece under "Rates".','<button class="pri" data-ladd="1">'+ic('plus')+'Add family</button>')}
+$('lQ').addEventListener('input',function(){LQ=this.value;renderLabour()});
+$('lList').addEventListener('click',function(e){if(e.target.closest('[data-ladd]')){workerDialog();return}var r=e.target.closest('[data-w]');if(r)go('worker',r.dataset.w)});
+$('lList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-w]');if(r)go('worker',r.dataset.w)}});
+$('lAdd').onclick=function(){workerDialog()};$('lRates').onclick=function(){ratesDialog()};
+
+function renderWorker(){var w=worker(WID);if(!w){go('labour');return}
+ var E=(D.labour||[]).filter(function(e){return e.workerId===w.id});
+ $('wHead').innerHTML='<div class="av">'+esc(initials(w.name))+'</div><div class="grow"><h2>'+esc(w.name)+'</h2><span class="mute sm">'+(w.phone?'<a href="tel:'+esc(w.phone.replace(/[^\d+]/g,''))+'">'+esc(w.phone)+'</a>':'No phone')+(w.note?' · '+esc(w.note):'')+(w.active?'':' · archived')+'</span></div>'+
+  '<div class="acts"><button class="sm" id="wSt">'+ic('file')+'Statement</button><button class="sm" id="wEd">'+ic('edit')+'Edit</button>'+(w.active?'':'<button class="sm" id="wRes">Restore</button>')+'</div>';
+ $('wBal').innerHTML='<div><div class="lbl">'+wTxt(w.balance)+'</div><div class="big'+(w.balance>0?' rout':'')+'">'+rs2(Math.abs(w.balance))+'</div></div>'+
+  '<div class="split"><div><span class="lbl">Work done</span><b>'+rs2(w.earned)+'</b></div><div><span class="lbl">Paid</span><b class="gin">'+rs2(w.paid)+'</b></div><div><span class="lbl">Pieces</span><b>'+nm(w.pieces)+'</b></div></div>';
+ // one row per delivery (all its products together) or payment, newest first, with the running balance
+ var items=[],seen={};E.forEach(function(e){if(e.type==='work'&&e.grp){if(seen[e.grp]){seen[e.grp].lines.push(e);return}seen[e.grp]={kind:'work',id:e.id,grp:e.grp,date:e.date,at:e.at,note:e.note,lines:[e]};items.push(seen[e.grp])}else items.push(e.type==='work'?{kind:'work',id:e.id,date:e.date,at:e.at,note:e.note,lines:[e]}:{kind:'pay',id:e.id,date:e.date,at:e.at,e:e})});
+ items.forEach(function(it){it.amount=it.kind==='work'?Math.round(it.lines.reduce(function(a,l){return a+l.amount},0)*100)/100:it.e.amount});
+ var bal=0;items.slice().reverse().forEach(function(it){bal+=it.kind==='work'?it.amount:-it.amount;it.bal=Math.round(bal*100)/100});
+ var last='';
+ $('wList').innerHTML=items.length?items.map(function(it){var h=it.date!==last?'<div class="dhead">'+esc(dayHead(it.date))+'</div>':'';last=it.date;var wk=it.kind==='work';
+  var sub=wk?it.lines.map(function(l){return l.product+' '+nm(l.qty)+' × '+nm(l.rate)}).join(' · ')+(it.note?' · '+it.note:''):[it.e.note,it.e.method&&it.e.method!=='Cash'?it.e.method:'',it.e.ref?'Ref '+it.e.ref:''].filter(Boolean).join(' · ')||'Payment';
+  return h+'<div class="row" data-li="'+esc(it.id)+'" tabindex="0"><div class="av '+(wk?'in':'out')+'">'+ic(wk?'down':'up')+'</div><div class="grow"><b>'+(wk?'Pieces received · '+nm(it.lines.reduce(function(a,l){return a+l.qty},0))+' pcs':'Paid')+'</b><span>'+esc(sub)+'</span>'+(!wk&&it.e.inCash?'<div class="chips"><span class="chip">In cash book</span></div>':'')+'</div>'+
+   '<div class="amt"><b class="'+(wk?'':'gin')+'">'+rs2(it.amount)+'</b><span>Bal '+rs2(it.bal)+'</span></div></div>'}).join('')
+  :empty('book','No entries yet','Tap "Pieces received" when the family brings finished goods, and "Pay" when you pay them.');
+ $('wSt').onclick=function(){labourStatementDialog(w)};$('wEd').onclick=function(){workerDialog(w)};
+ if($('wRes'))$('wRes').onclick=function(){busy(this,call('deleteWorker',w.id,true)).then(function(r){set(r);toast(w.name+' restored')},function(){})};
+ $('wWork').disabled=$('wPay').disabled=!w.active}
+$('wBack').onclick=function(){go('labour')};
+$('wWork').onclick=function(){workDialog()};$('wPay').onclick=function(){payDialog()};
+$('wList').addEventListener('click',function(e){var r=e.target.closest('[data-li]');if(!r)return;var x=(D.labour||[]).find(function(k){return k.id===r.dataset.li});if(!x)return;
+ if(x.type==='pay')payDialog(x);else workDialog((D.labour||[]).filter(function(k){return x.grp?k.grp===x.grp:k.id===x.id}))});
+$('wList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-li]');if(r)r.click()}});
+
+function workerDialog(w){var n=!w;w=w||{name:'',phone:'',note:''};
+ dialog('<h3>'+(n?'Add family':'Edit '+esc(w.name))+'</h3><label>Name<input name="n" required value="'+esc(w.name)+'" placeholder="e.g. Rashid family (Kot Lakhpat)" autocomplete="off"></label>'+
+  '<label><span>Phone<span class="opt"> · optional</span></span><input name="ph" type="tel" inputmode="tel" value="'+esc(w.phone)+'" placeholder="03xx xxxxxxx"></label>'+
+  '<label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(w.note)+'" placeholder="e.g. makes belts and round loofah"></label>'+
+  (n?'':'<button type="button" class="danger" id="wDel" style="justify-self:start">'+(w.count?'Archive family':'Delete family')+'</button>'),
+ function(f){return call('saveWorker',{id:n?'':w.id,name:f.get('n'),phone:f.get('ph'),note:f.get('no')}).then(function(r){toast(n?'Family added':'Changes saved');if(n)setTimeout(function(){go('worker',r.savedWorker)},0);return r})},n?'Add':'Save');
+ if(!n)$('wDel').onclick=function(){confirmBox(w.count?'Archive '+w.name+'? Their history is kept.':'Delete '+w.name+'?',function(){return call('deleteWorker',w.id).then(function(r){toast(r.archived?w.name+' archived':w.name+' deleted');go('labour');return r})})}}
+
+function ratesDialog(){var R=(D.rates||[]).slice();if(!R.length)R=[{product:'',rate:''}];
+ var dl=dialog('<h3>Pay per piece</h3><p class="mute sm" style="margin:0">One list for every family. Changing a rate only affects new entries.</p><div id="rtL" class="rtl"></div><button type="button" class="linkb" id="rtA" style="justify-self:start">+ Add product</button>',
+ function(){var list=[].map.call(dl.querySelectorAll('.rtr'),function(r){return {product:r.querySelector('[data-p]').value,rate:r.querySelector('[data-r]').value}}).filter(function(x){return x.product.trim()||x.rate});
+  return call('saveRates',list).then(function(r){toast('Rates saved');return r})},'Save');
+ function row(x){var d=document.createElement('div');d.className='rtr';d.innerHTML='<input data-p placeholder="Product, e.g. Loofah belt" value="'+esc(x.product)+'"><label class="amt-in rti"><input data-r type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Rs / pc" value="'+esc(x.rate)+'"></label><button type="button" class="ico ghost" aria-label="Remove">'+ic('x')+'</button>';
+  d.querySelector('button').onclick=function(){d.remove()};$('rtL').appendChild(d)}
+ R.forEach(row);$('rtA').onclick=function(){row({product:'',rate:''});var i=$('rtL').lastChild.querySelector('input');i.focus()}}
+
+function workDialog(G){var w=worker(WID),n=!G||!G.length;G=G||[];var R=D.rates||[],rate={};R.forEach(function(r){rate[r.product]=r.rate});
+ if(n&&!R.length){dialog('<h3>Set the pay per piece first</h3><p class="mute" style="margin:0">Add your products and what you pay for each piece. You do this once; it is used for every family.</p>',function(){setTimeout(ratesDialog,0);return false},'Set rates');return}
+ var prods=R.map(function(r){return r.product});G.forEach(function(l){if(prods.indexOf(l.product)<0)prods.push(l.product)});
+ var dl=dialog('<h3>'+(n?'Pieces received':'Edit delivery')+' · '+esc(w.name)+'</h3><label>Date<input name="dt" type="date" value="'+esc(n?D.today:G[0].date)+'"></label>'+
+  '<div id="wkL" class="wkl"></div><button type="button" class="linkb" id="wkA" style="justify-self:start">+ Add another product</button>'+
+  '<p class="after" id="wkT"></p><label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(n?'':G[0].note)+'" placeholder="e.g. batch 3"></label>'+(n?'':'<button type="button" class="danger" id="wkDel" style="justify-self:start">Delete delivery</button>'),
+ function(f){var lines=[].map.call(dl.querySelectorAll('.wkr'),function(r){return {product:r.querySelector('select').value,qty:r.querySelector('[data-q]').value,rate:r.querySelector('[data-r]').value}}).filter(function(l){return +l.qty});
+  if(!lines.length){toast('Enter how many pieces were received.','err');return false}
+  return call('saveWork',{grp:n?'':G[0].grp||'',workerId:w.id,date:f.get('dt'),note:f.get('no'),lines:lines}).then(function(r){toast(n?'Saved · pieces from '+w.name:'Delivery updated');return r})},n?'Save':'Save changes');
+ function tot(){var t=0,p=0;dl.querySelectorAll('.wkr').forEach(function(r){var q=+r.querySelector('[data-q]').value||0,rt=+r.querySelector('[data-r]').value||0,a=Math.round(q*rt*100)/100;r.querySelector('.wka').textContent=q&&rt?rs2(a):'';t+=a;p+=q});
+  var b=Math.round((w.balance-(n?0:G.reduce(function(a,l){return a+l.amount},0))+t)*100)/100;
+  $('wkT').innerHTML=p?'<b>'+nm(p)+' pcs · '+rs2(t)+'</b> · '+esc(w.name)+' after this: '+wTxt(b).toLowerCase()+(b?' '+rs2(Math.abs(b)):''):''}
+ function row(l){var d=document.createElement('div');d.className='wkr';
+  d.innerHTML='<select aria-label="Product">'+prods.map(function(p){return '<option'+(p===l.product?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>'+
+   '<div class="two st"><label class="amt-in">Pieces<input data-q type="number" min="1" step="1" inputmode="numeric" value="'+esc(l.qty||'')+'"></label><label class="amt-in">Rs per piece<input data-r type="number" min="0.01" step="0.01" inputmode="decimal" value="'+esc(l.rate!==undefined?l.rate:rate[l.product]||'')+'"></label></div>'+
+   '<div class="wkf"><span class="wka mute sm"></span><button type="button" class="linkb wkx">Remove</button></div>';
+  var s=d.querySelector('select');s.onchange=function(){d.querySelector('[data-r]').value=rate[s.value]||'';tot()};
+  d.querySelectorAll('input').forEach(function(i){i.addEventListener('input',tot)});
+  d.querySelector('.wkx').onclick=function(){if(dl.querySelectorAll('.wkr').length>1){d.remove();tot()}};
+  $('wkL').appendChild(d)}
+ (n?[{product:prods[0]}]:G.map(function(l){return {product:l.product,qty:l.qty,rate:l.rate}})).forEach(row);
+ $('wkA').onclick=function(){var used=[].map.call(dl.querySelectorAll('.wkr select'),function(s){return s.value}),nx=prods.find(function(p){return used.indexOf(p)<0})||prods[0];row({product:nx});tot()};
+ tot();
+ if(!n)$('wkDel').onclick=function(){confirmBox('Delete this delivery of '+nm(G.reduce(function(a,l){return a+l.qty},0))+' pieces on '+fd(G[0].date)+'?',function(){return call('deleteLabour',G[0].id).then(function(r){toast('Delivery deleted');return r})},'Delete')}}
+
+function payDialog(e){var w=worker(WID),n=!e;e=e||{date:D.today,amount:'',method:'Cash',note:'',inCash:true,ref:''};var sure=false,over=false;
+ var meth=['Cash','Bank transfer','JazzCash','Easypaisa','Cheque'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
+ var due=Math.round((w.balance+(n?0:e.amount))*100)/100;
+ var dl=dialog('<h3>'+(n?'Pay':'Edit payment')+' · '+esc(w.name)+'</h3>'+
+  (due>0?'<button type="button" class="fullpay" id="pyF">Pay the full balance · <b>'+rs2(due)+'</b></button>':'<p class="mute sm" style="margin:0">'+(due<0?'You have already paid '+rs2(-due)+' in advance. Another payment is also an advance.':'Nothing is owed right now. A payment now is an advance for the next work.')+'</p>')+
+  '<div class="two st"><label class="amt-in">Amount (Rs)<input name="a" type="number" min="1" step="0.01" inputmode="decimal" required value="'+esc(e.amount||'')+'"></label><label>Date<input name="dt" type="date" value="'+esc(e.date)+'"></label></div>'+
+  '<label>Paid by<select name="m">'+meth.map(function(x){return '<option'+(x===(e.method||'Cash')?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
+  '<label id="pyRefF"><span>Reference / transaction ID<span class="opt"> · optional</span></span><input name="rf" value="'+esc(e.ref||'')+'" autocomplete="off"></label>'+
+  '<label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(e.note)+'" placeholder="e.g. for batch 3, advance"></label>'+
+  '<label class="chk"><input type="checkbox" name="ic"'+(e.inCash?' checked':'')+'> <span>Take it from the cash book</span></label><p class="after" id="pyAfter"></p>'+
+  (n?'':'<button type="button" class="danger" id="pyDel" style="justify-self:start">Delete payment</button>'),
+ function(f){if(over&&!sure){sure=true;$('dOk').textContent='Save anyway';return false}
+  return call('saveLabourPay',{id:n?'':e.id,workerId:w.id,amount:f.get('a'),date:f.get('dt'),method:f.get('m'),note:f.get('no'),inCash:!!f.get('ic'),ref:BANK(f.get('m'))?f.get('rf'):''})
+  .then(function(r){toast(n?'Saved · paid '+w.name:'Payment updated');return r})},n?'Save':'Save changes');
+ var g=function(x){return dl.querySelector('[name='+x+']')};
+ function upd(){var a=+g('a').value||0,b=Math.round((due-a)*100)/100;$('pyRefF').hidden=!BANK(g('m').value);
+  var cb=cashBal('PKR')+(n||!e.inCash?0:e.amount),cx=Math.round((cb-a)*100)/100;
+  over=g('ic').checked&&a>0&&overWarn($('pyAfter'),cx,'PKR');
+  if(!over){$('pyAfter').textContent=a?w.name+' after this: '+wTxt(b).toLowerCase()+(b?' '+rs2(Math.abs(b)):''):'';if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}}
+ ['a'].forEach(function(k){g(k).addEventListener('input',upd)});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);
+ if($('pyF'))$('pyF').onclick=function(){g('a').value=due;upd()};upd();
+ if(!n)$('pyDel').onclick=function(){confirmBox('Delete this payment of '+rs2(e.amount)+' on '+fd(e.date)+'?',function(){return call('deleteLabour',e.id).then(function(r){toast('Payment deleted');return r})},'Delete')}}
+
+function labourStatementDialog(w){var t=D.today,y=+t.slice(0,4),mo=+t.slice(5,7),pm=mo===1?12:mo-1,py=mo===1?y-1:y,first=t;
+ (D.labour||[]).forEach(function(e){if(e.workerId===w.id&&e.date<first)first=e.date});
+ var lastOf=function(yy,mm){return yy+'-'+pad(mm)+'-'+pad(new Date(yy,mm,0).getDate())};
+ var P={all:[first,t],tm:[t.slice(0,7)+'-01',t],lm:[py+'-'+pad(pm)+'-01',lastOf(py,pm)]};
+ var dl=dialog('<h3>Statement · '+esc(w.name)+'</h3><label>Period<select id="lsP"><option value="all">Everything</option><option value="tm">This month</option><option value="lm">Last month</option><option value="cu">Choose dates…</option></select></label>'+
+  '<div class="two"><label>From<input type="date" name="sf" value="'+P.all[0]+'"></label><label>To<input type="date" name="stt" value="'+P.all[1]+'"></label></div><div id="lsB"><p class="mute sm">Loading…</p></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="lsPdf">'+ic('file')+'PDF</button>'+(w.phone?'<button type="button" id="lsWa">'+ic('wa')+'WhatsApp</button>':'')+'</div>',function(){return true},'Done',true);
+ var g=function(x){return dl.querySelector('[name='+x+']')},F,T,TXT='',seq=0;
+ function load(){F=g('sf').value;T=g('stt').value;var me=++seq;if(!F||!T||F>T){$('lsB').innerHTML='<p class="mute sm">Choose the dates.</p>';return}
+  call('labourStatement',w.id,F,T).then(function(st){if(me!==seq)return;
+   var h='<p class="mute sm" style="margin:0 0 6px">'+esc(fd(st.from))+' – '+esc(fd(st.to))+' · '+nm(st.pieces)+' pcs</p><div class="stw"><table class="stt"><thead><tr><th>Date</th><th>Details</th><th>Work</th><th>Paid</th><th>Balance</th></tr></thead><tbody>'+
+    (st.opening?'<tr><td>'+esc(fds(st.from))+'</td><td class="mute">Balance before</td><td></td><td></td><td><b>'+(st.opening<0?'−':'')+nm(st.opening)+'</b></td></tr>':'')+
+    (st.rows.length?st.rows.map(function(e){var wk=e.type==='work';return '<tr><td>'+esc(fds(e.date))+'</td><td>'+esc(wk?e.product+' '+nm(e.qty)+' × '+nm(e.rate):['Paid',e.note].filter(Boolean).join(' · '))+'</td><td>'+(wk?nm(e.amount):'')+'</td><td class="gin">'+(wk?'':nm(e.amount))+'</td><td>'+(e.balance<0?'−':'')+nm(e.balance)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="mute" style="text-align:center;padding:16px">No entries in these dates.</td></tr>')+
+    '</tbody></table></div><div class="tsum" style="margin-top:10px">'+(st.opening?'<div><span>Balance before</span><b>'+rs2(st.opening)+'</b></div>':'')+'<div><span>Work done</span><b>+ '+rs2(st.earned)+'</b></div><div><span>Paid</span><b class="gin">− '+rs2(st.paid)+'</b></div><div class="big"><span>'+wTxt(st.closing)+'</span><b>'+rs2(Math.abs(st.closing))+'</b></div></div>';
+   $('lsB').innerHTML=h;
+   TXT=D.settings.name+'\nLabour statement · '+w.name+'\n'+fd(st.from)+' – '+fd(st.to)+'\n\n'+st.rows.map(function(e){return fds(e.date)+'  '+(e.type==='work'?e.product+' '+nm(e.qty)+' pcs × '+nm(e.rate)+' = '+rs(e.amount):'Paid '+rs(e.amount))}).join('\n')+'\n\nWork done: '+rs2(st.earned)+' · Paid: '+rs2(st.paid)+'\n'+wTxt(st.closing)+': '+rs2(Math.abs(st.closing))},function(er){$('lsB').innerHTML='<p class="rout sm">'+esc(msg(er))+'</p>'})}
+ $('lsP').onchange=function(){var v=this.value;if(P[v]){g('sf').value=P[v][0];g('stt').value=P[v][1];load()}};
+ [g('sf'),g('stt')].forEach(function(i){i.addEventListener('change',function(){$('lsP').value='cu';load()})});
+ $('lsPdf').onclick=function(){if(!F||!T||F>T){toast('Choose the dates first.','err');return}openPdf(this,call('labourStatementPdf',w.id,F,T))};
+ if($('lsWa'))$('lsWa').onclick=function(){window.open('https://wa.me/'+waNum(w.phone)+'?text='+encodeURIComponent(TXT),'_blank')};
+ load()}
 
 /* ---------- appearance ---------- */
 function getTheme(){try{return localStorage.getItem('ldTheme')||'auto'}catch(e){return 'auto'}}
