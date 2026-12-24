@@ -636,7 +636,11 @@ function personStatementAll(id, from, to) {
   const curs = CURS.filter(function (C) { return C === p.currency || mine.some(function (e) { return e.currency === C; }); });
   if (curs.indexOf(p.currency) > 0) { curs.splice(curs.indexOf(p.currency), 1); curs.unshift(p.currency); }
   delete p._row;
-  return { person: p, from: d.from, to: d.to, sections: curs.map(function (C) { return personStatement(id, d.from, d.to, C); }) };
+  // a currency with nothing in this period and nothing owed is left out (no empty "Settled" tables)
+  let secs = curs.map(function (C) { return personStatement(id, d.from, d.to, C); });
+  const used = secs.filter(function (x) { return x.rows.length || x.opening || x.closing; });
+  secs = used.length ? used : secs.slice(0, 1);
+  return { person: p, from: d.from, to: d.to, sections: secs };
 }
 function stDetails_(e) {
   return [e.type === 'gave' ? 'Given' : 'Paid back', e.fx > 0 ? 'in ' + fxText_(e) : '', e.grp && !(e.fx > 0) ? 'in ' + (e.fxIn === 'ALIPAY' ? 'Alipay' : 'RMB cash') : '', e.grp ? 'part of a split payment' : '', e.note, e.method && e.method !== 'Cash' ? e.method : '', e.ref ? 'Ref ' + e.ref : ''].filter(Boolean).join(' · ');
