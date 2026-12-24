@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ledger">
 <style>
 #phSetup{position:fixed;inset:0;z-index:9999;background:var(--bg,#f5f5f7);display:grid;place-items:center;padding:24px;overflow:auto}
 .phs{width:min(420px,100%);display:grid;gap:12px;font:16px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Arial,sans-serif;color:var(--ink,#1d1d1f)}
@@ -480,7 +482,10 @@ window.__refresh=function(){return load().catch(function(){})};
 window.__syncStatus=function(st){var p=$('syncP');if(!p)return;p.hidden=!st;if(!st)return;p.className='syncp '+(st.cls||'');p.textContent=st.text;p.title=st.title||'';if(view==='settings')phoneCard()};
 $('syncP').onclick=function(){go('settings');setTimeout(function(){$('phoneCard').scrollIntoView({block:'center',behavior:'smooth'})},50)};
 function phoneCard(){var P=window.__PHONE,b=$('phoneBody');if(!P||!b)return;var s=P.info();
- b.innerHTML='<div class="phst"><div><span class="lbl">This phone</span><b>'+esc(s.device||'—')+'</b></div><div><span class="lbl">Status</span><b class="'+(s.waiting?'rout':'gin')+'">'+esc(s.waiting?s.waiting+' change'+(s.waiting>1?'s':'')+' waiting to send':'Everything sent')+'</b></div><div><span class="lbl">Last sync</span><b>'+esc(s.last?new Date(s.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Never')+'</b></div></div>'+
+ b.innerHTML='<div class="phst"><div><span class="lbl">This phone</span><b>'+esc(s.device||'—')+'</b></div><div><span class="lbl">Status</span><b class="'+(s.waiting?'rout':'gin')+'">'+esc(s.waiting?s.waiting+' change'+(s.waiting>1?'s':'')+' waiting to send':'Everything sent')+'</b></div><div><span class="lbl">Last sync</span><b>'+esc(s.last?new Date(s.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Never')+'</b></div>'+
+  '<div><span class="lbl">Opened as</span><b class="'+(s.standalone?'gin':'rout')+'">'+(s.standalone?'Home Screen app':'Safari page')+'</b></div><div><span class="lbl">Works offline</span><b class="'+(s.offlineReady?'gin':'rout')+'">'+(s.offlineReady?'Yes':'Not yet')+'</b></div></div>'+
+  (s.standalone?'':'<p class="sm rout" style="margin:0">This is open as a Safari page. In Safari tap Share → Add to Home Screen, keep "Open as Web App" on, then always open it from the S icon.</p>')+
+  (s.offlineReady?'':'<p class="sm rout" style="margin:0">The app files are not kept on this phone yet. Open the app once with internet, close it fully, and open it again.</p>')+
   (s.errors&&s.errors.length?'<div class="perr"><b class="rout">Some changes could not be saved:</b>'+s.errors.slice(-5).map(function(e){return '<div class="sm">'+esc(e.text)+'</div>'}).join('')+'<button type="button" class="sm" id="pErrX">Clear</button></div>':'')+
   '<p class="mute sm" style="margin:0">Changes are saved on this phone first and sent to your Google Sheet whenever there is internet. PDFs need internet.</p>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="button" id="pSync">Sync now</button><button type="button" class="danger" id="pOff">Disconnect this phone</button></div>';

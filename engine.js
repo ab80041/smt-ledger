@@ -129,7 +129,10 @@
   window.__PHONE = {
     syncNow: function () { return sync(); },
     waiting: function () { return outbox.length; },
-    info: function () { return { device: conf && conf.device, waiting: outbox.length, last: last, errors: errors }; },
+    info: function () { return { device: conf && conf.device, waiting: outbox.length, last: last, errors: errors,
+      // for the Settings screen: is it opened from the Home Screen, and are the app's files kept on the phone?
+      standalone: !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)),
+      offlineReady: !!(navigator.serviceWorker && navigator.serviceWorker.controller) }; },
     clearErrors: function () { errors = []; saveSoon(); status(); },
     disconnect: function () { return Promise.all([del('conf'), del('sheets'), del('outbox'), del('meta')]).then(function () { location.reload(); return {}; }); }
   };
