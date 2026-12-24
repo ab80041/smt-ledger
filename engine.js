@@ -105,7 +105,7 @@
     return ready.then(function () {
       if (ONLINE.indexOf(fn) > -1) {
         if (!navigator.onLine) throw new Error('PDFs are made in Google Drive, so they need internet. Try again when you are online.');
-        return sync().catch(function () {}).then(function () { return post({ action: 'call', fn: fn, args: clone(args) }); }).then(function (o) { return o.result; });
+        return sync().catch(function () {}).then(function () { return post({ action: 'call', fn: fn, args: clone(args) }); }).then(function (o) { return o.pdf ? { url: o.result, name: o.pdf.name, data: o.pdf.data } : o.result; });
       }
       if (fn === 'phoneAppKey') return conf.key;
       var out = runLocal(fn, args);

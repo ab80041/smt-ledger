@@ -155,6 +155,7 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 .fxeq{margin:-2px 0 0;font-size:14px;color:var(--mute)}.fxeq b{color:var(--ink)}
 .syncp{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 12px;min-height:34px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}.syncp.wait{color:var(--warn,#b45309);border-color:currentColor}.syncp.ok{color:var(--ok)}.syncp.err{color:var(--bad,#b42318);border-color:currentColor}
 #phoneBody{display:grid;gap:12px}.phst{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.phst>div{display:grid;gap:2px}.perr{display:grid;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px}.keyb{font:600 15px ui-monospace,Menlo,monospace;background:var(--soft);border-radius:10px;padding:10px 12px;word-break:break-all;user-select:all}
+a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:600}
 .rtl,.wkl{display:grid;gap:10px}.rtr{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;align-items:center}.rti input{width:100%}
 .wkr{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px}.wkf{display:flex;justify-content:space-between;align-items:center}
 .fullpay{justify-content:center;border:1px dashed var(--line2);background:var(--soft);min-height:46px}
@@ -518,8 +519,16 @@ $('kList').addEventListener('click',function(e){if(e.target.closest('[data-kadd]
 $('kList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-p]');if(r)go('person',r.dataset.p)}});
 $('kAdd').onclick=function(){personDialog()};
 $('kDues').onclick=function(){openPdf(this,call('duesPdf'))};
-function openPdf(btn,p){var w=null;try{w=window.open('','_blank')}catch(e){}busy(btn,p).then(function(url){if(w&&!w.closed)w.location.href=url;else{toast('PDF ready · it is in your Google Drive');window.open(url,'_blank')}},function(){if(w)w.close()})}
+function openPdf(btn,p){if(window.__PHONE){busy(btn,p).then(pdfReady,function(){});return}var w=null;try{w=window.open('','_blank')}catch(e){}busy(btn,p).then(function(url){if(w&&!w.closed)w.location.href=url;else{toast('PDF ready · it is in your Google Drive');window.open(url,'_blank')}},function(){if(w)w.close()})}
 
+/* phone app: the PDF comes back as a file, so no Google sign-in is needed to open it. Share = WhatsApp, Save to Files, Print. */
+function pdfReady(r){if(typeof r==='string'){window.open(r,'_blank');return}
+ var bin=atob(r.data),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ var blob=new Blob([u8],{type:'application/pdf'}),file=null;try{file=new File([blob],r.name,{type:'application/pdf'})}catch(e){}
+ var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]})),url=URL.createObjectURL(blob);
+ dialog('<h3>PDF ready</h3><p class="mute sm" style="margin:0">'+esc(r.name)+'</p><p class="mute sm" style="margin:0">A copy is also saved in your Google Drive.</p>'+
+  '<div style="display:grid;gap:8px">'+(canShare?'<button type="button" class="pri" id="pdS">'+ic('wa')+'Share · WhatsApp, Save to Files, Print</button>':'')+'<a class="btn" id="pdO" href="'+url+'" target="_blank" rel="noopener" download="'+esc(r.name)+'">'+ic('file')+'Open PDF</a></div>',function(){return true},'Done');
+ if($('pdS'))$('pdS').onclick=function(){navigator.share({files:[file],title:r.name}).catch(function(){})}}
 function openings(p){var o={PKR:'',RMB:'',ALIPAY:'',date:D.today},at={},first='';(D.khata||[]).forEach(function(e){if(e.personId===p.id&&e.opening){var C=e.currency||p.currency;if(!at[C]||e.date<at[C]||(e.date===at[C]&&e.at<o['_'+C])){at[C]=e.date;o['_'+C]=e.at;o[C]=e.type==='gave'?e.amount:-e.amount}if(!first||e.date<first)first=e.date}});if(first)o.date=first;return o}   // the first "Old balance" entry of each currency, as the server edits it
 function personDialog(p){var n=!p;p=p||{name:'',phone:'',note:'',currency:'PKR'};var o=n?{PKR:'',RMB:'',ALIPAY:'',date:D.today}:openings(p);
  var ob=function(C,name){return '<label class="amt-in"><span>'+(C==='PKR'?'Rupees (Rs)':C==='RMB'?'RMB cash':'Alipay (RMB)')+'<span class="opt"> · optional</span></span><input name="'+name+'" type="number" step="0.01" inputmode="decimal" placeholder="0" value="'+esc(o[C]===''?'':o[C])+'"></label>'};

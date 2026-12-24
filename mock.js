@@ -23,7 +23,8 @@
   G.__SS = SS;
   G.Utilities = {
     formatDate(d, tz, f) { const p = n => String(n).padStart(2, '0'); if (f === 'MMMM yyyy') return ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()] + ' ' + d.getFullYear(); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); },
-    newBlob(html, mime, name) { if (typeof html === 'string') G.__lastPdfHtml = html; const b = { name: name, bytes: html, getAs() { return b; }, setName(n) { b.name = n; return b; } }; return b; },
+    newBlob(html, mime, name) { if (typeof html === 'string') G.__lastPdfHtml = html; const b = { name: name, bytes: html, getAs() { return b; }, setName(n) { b.name = n; return b; }, getName() { return b.name; }, getBytes() { return Array.from(Buffer.from(String(html))); } }; return b; },
+    base64Encode(bytes) { return Buffer.from(bytes).toString('base64'); },
     base64Decode(s) { return typeof Buffer !== 'undefined' ? Buffer.from(s, 'base64') : Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
   };
   G.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };

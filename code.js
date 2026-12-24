@@ -51,7 +51,7 @@ const CATS = ['Transport', 'Driver pay', 'Labour / unloading', 'Fuel', 'Food', '
 
 /* ---------------- Web app ---------------- */
 
-let ID_Q_ = null, ID_LOG_ = null, NOW_ = null, USER_ = '';   // set while a phone change is made or replayed
+let ID_Q_ = null, ID_LOG_ = null, NOW_ = null, USER_ = '', PDF_WANT_ = false, PDF_LAST_ = null;   // set while a phone change is made or replayed
 
 function doGet() {
   // The phone app needs a deployment open to anyone (the key protects its data). Nobody signed out may open the
@@ -623,6 +623,7 @@ function signs_(s, other) {
 }
 function pdf_(html, name, folder) {
   const blob = Utilities.newBlob(html, 'text/html', 'doc.html').getAs('application/pdf').setName(name.replace(/[\\/:*?"<>|]/g, '') + '.pdf');
+  if (PDF_WANT_) PDF_LAST_ = { name: blob.getName(), data: Utilities.base64Encode(blob.getBytes()) };   // the phone app gets the file itself
   return folder_(folder).createFile(blob).getUrl();
 }
 function balWords_(v) { return v > 0 ? 'Left to pay' : v < 0 ? 'Paid extra (you owe them)' : 'Settled'; }
@@ -931,7 +932,11 @@ function api_(q) {
     if (q.action === 'ops') { const results = applyOps_(q.ops || [], String(q.device || '')); return { ok: true, results: results, dump: dump_() }; }
     if (q.action === 'call') {
       if (API_ONLINE.indexOf(q.fn) < 0) throw new Error('Not allowed.');
-      return { ok: true, result: GLOBAL_[q.fn].apply(null, q.args || []) };
+      // the PDF is still saved in Drive, and its bytes go back to the phone: opening a Drive link on the phone would
+      // ask for a Google sign-in every time (the home-screen app has no Google login of its own)
+      PDF_WANT_ = true; PDF_LAST_ = null;
+      try { const url = GLOBAL_[q.fn].apply(null, q.args || []); return { ok: true, result: url, pdf: PDF_LAST_ }; }
+      finally { PDF_WANT_ = false; PDF_LAST_ = null; }
     }
     return { ok: false, error: 'Unknown request.' };
   } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
