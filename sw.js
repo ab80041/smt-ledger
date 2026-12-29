@@ -1,13 +1,20 @@
 /* SMT Ledger phone app: keeps the app's own files on the phone so it opens with no internet.
-   A new version is picked up in the background and used the next time the app is opened. */
-const V = 'smt-ledger-c89a93b919', FILES = ["./", "index.html", "code.js", "mock.js", "engine.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+   Online it always loads the newest version; offline it uses the copy on the phone. */
+const V = 'smt-ledger-7730b72570', FILES = ["./", "index.html", "code.js", "mock.js", "engine.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(f); return c.put(f, r); })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+/* online: always the newest files from the internet, so an update shows at once. Offline or very slow: the copy on the phone. */
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // the ledger server is never cached
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => {
-    const net = fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy)); } return r; }).catch(() => hit);
-    return hit || net;
+  const key = e.request.mode === 'navigate' ? 'index.html' : e.request;
+  e.respondWith(new Promise(done => {
+    let over = false;
+    const fromCache = () => caches.match(key, { ignoreSearch: true }).then(hit => hit || caches.match('./'));
+    const t = setTimeout(() => fromCache().then(hit => { if (hit && !over) { over = true; done(hit); } }), 4000);
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(V).then(c => c.put(key, copy)); }
+      if (!over) { over = true; clearTimeout(t); done(r); }
+    }).catch(() => fromCache().then(hit => { if (!over) { over = true; clearTimeout(t); done(hit || Response.error()); } }));
   }));
 });

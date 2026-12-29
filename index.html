@@ -101,7 +101,7 @@ input[type=number]{-moz-appearance:textfield}
 /* header (glass) */
 .hdr{position:sticky;top:0;z-index:20;background:var(--glass);-webkit-backdrop-filter:saturate(200%) blur(26px);backdrop-filter:saturate(200%) blur(26px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .hrow{display:flex;align-items:center;gap:12px;height:56px}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;background:none;padding:0 6px 0 0;min-height:44px;border-radius:12px;color:var(--ink);justify-content:flex-start}
 .brand .mk{width:32px;height:32px;border-radius:9px;background:var(--acc);color:var(--on);display:grid;place-items:center;font:700 15px var(--sysd)}
 .brand b{font:600 17px var(--sysd);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand span{color:var(--mute);font-size:15px}
@@ -168,6 +168,28 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
 :root[data-theme=dark] .seg button[aria-checked=true]{background:#5a5a5f}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-checked=true]{background:#5a5a5f}}
 @keyframes pop{from{transform:scale(.94)}to{transform:none}}
+.pick{display:grid;gap:2px;max-height:44vh;overflow:auto;margin:0 -8px}
+.pick label{display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px;border-radius:14px;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
+.pick label:has(input:checked){background:var(--soft)}.pick label:has(input:focus-visible){box-shadow:0 0 0 4px var(--ring)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;pointer-events:none}
+.pick .av{width:38px;height:38px;font-size:13px}.pick .pn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pick small{font-size:13px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+.brand:active{transform:none;opacity:.6}
+@media(max-width:440px){#v-khata .head .acts button{font-size:14px;padding:0 6px;gap:4px}#v-khata .head .acts .i{width:16px;height:16px}}
+/* phones: the three Khata boxes become one compact box */
+@media(max-width:760px){
+ #kKpi{background:var(--card);border-radius:20px;padding:16px 18px;gap:12px 16px}
+ #kKpi .card{background:none;padding:0;border-radius:0;animation:none}
+ #kKpi .kpi:first-child{padding-bottom:12px;border-bottom:1px solid var(--line)}
+ #kKpi .kpi:first-child b:not(.k2){font-size:28px;line-height:34px}
+ #kKpi .kpi:first-child{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;row-gap:2px}
+ #kKpi .kpi:first-child>span,#kKpi .kpi:first-child>b:not(.k2),#kKpi .kpi:first-child>small{flex-basis:100%}
+ #kKpi .kpi:first-child b.k2{margin:0;font-size:15px;line-height:21px}
+ #kKpi .kpi:not(:first-child) b:not(.k2){font-size:18px;line-height:24px}
+ #kKpi .kpi:not(:first-child) b.k2{font-size:14px;line-height:19px;margin:0}
+ #kKpi .kpi:not(:first-child) small{display:none}
+ #kKpi .kpi span{font-size:12px}
+}
+.bal .done .lbl{color:var(--ok)}.bal .done .big{color:var(--ok)}
 .sumline{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:0 2px 10px}.sumline:empty{display:none}.sumline b{color:var(--ink);font-weight:600}
 
 /* list rows */
@@ -300,7 +322,7 @@ a.chip{color:var(--info);background:var(--infoS)}
 
 <div id="app" hidden>
  <header class="hdr"><div class="wrap hrow">
-  <div class="brand"><div class="mk" id="bMk">S</div><b id="bName">SMT</b><span>Ledger</span></div>
+  <button type="button" class="brand" id="bHome" aria-label="Go to Khata (home)"><span class="mk" id="bMk">S</span><b id="bName">SMT</b><span>Ledger</span></button>
   <nav class="dnav" id="nav"><button data-v="khata">Khata</button><button data-v="cash">Cash book</button><button data-v="labour">Labour</button><button data-v="settings">Settings</button></nav>
   <button class="syncp" id="syncP" hidden></button>
   <button class="ico ghost" id="reload" aria-label="Refresh"><svg class="i"><use href="#i-sync"/></svg></button>
@@ -310,7 +332,7 @@ a.chip{color:var(--info);background:var(--infoS)}
   <!-- KHATA: everyone and what they owe -->
   <section class="view" id="v-khata">
    <div class="head"><div><h2>Khata</h2><p class="mute sm">Money people owe you and what they paid back.</p></div>
-    <div class="acts"><button id="kDues"><svg class="i"><use href="#i-file"/></svg>Dues list</button><button class="pri" id="kAdd"><svg class="i"><use href="#i-plus"/></svg>Add person</button></div></div>
+    <div class="acts"><button id="kDues"><svg class="i"><use href="#i-file"/></svg>Dues list</button><button id="kAdd"><svg class="i"><use href="#i-people"/></svg>Add person</button><button class="pri" id="kNew"><svg class="i"><use href="#i-plus"/></svg>New entry</button></div></div>
    <div class="kpis" id="kKpi"></div>
    <div class="tools"><input id="kQ" type="search" placeholder="Search name or phone" aria-label="Search people">
     <div class="seg" id="kSeg" role="radiogroup"><button data-f="all" aria-checked="true">All</button><button data-f="due" aria-checked="false">Owe you</button><button data-f="done" aria-checked="false">Settled</button></div></div>
@@ -433,7 +455,7 @@ function dialog(html,ok,label,wide){
  $('ov').classList.add('on');document.body.style.overflow='hidden';
  var f=d.querySelector('input:not([type=checkbox]):not([type=file]):not([type=date])');if(f&&window.innerWidth>640)setTimeout(function(){f.focus()},40);
  $('dX').onclick=close;
- d.onsubmit=function(e){e.preventDefault();var p=ok(new FormData(d));if(p&&p.then){var b=$('dOk');b.textContent='Saving…';busy(b,p).then(function(r){close();if(r)set(r)},function(){b.textContent=label||'Save'})}else if(p!==false)close()};
+ d.onsubmit=function(e){e.preventDefault();var fd=new FormData(d);[].forEach.call(d.querySelectorAll('input[data-num][name]'),function(x){fd.set(x.name,x.value)});var p=ok(fd);if(p&&p.then){var b=$('dOk');b.textContent='Saving…';busy(b,p).then(function(r){close();if(r)set(r)},function(){b.textContent=label||'Save'})}else if(p!==false)close()};
  return d}
 function close(){$('ov').classList.remove('on');$('dlg').innerHTML='';document.body.style.overflow=''}
 $('ov').addEventListener('click',function(e){if(e.target.id==='ov')close()});
@@ -464,7 +486,16 @@ function dmyInit(root){[].forEach.call((root||document).querySelectorAll('input[
   else if(!t.value&&dateProto.get.call(el)){dateProto.set.call(el,'');fire()}});
  t.addEventListener('blur',function(){var iso=fromDmy(t.value);if(t.value&&!iso){w.classList.add('bad');toast('Please write the date as dd/mm/yyyy, e.g. 05/12/2026.')}else show()});
  show()})}
-new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(nd){if(nd.nodeType===1)dmyInit(nd.matches&&nd.matches('input[type=date]')?nd.parentNode:nd)})})}).observe(document.body,{childList:true,subtree:true});
+/* ---------- amounts show commas while typing, Pakistani style: 4,00,000. The code still reads the plain number (400000). ---------- */
+function lakh(v){v=String(v==null?'':v).replace(/[^\d.\-]/g,'');var neg=v.charAt(0)==='-';v=v.replace(/-/g,'');var d=v.indexOf('.'),i=d<0?v:v.slice(0,d),f=d<0?'':'.'+v.slice(d+1).replace(/\./g,'');
+ i=i.replace(/^0+(?=\d)/,'');var o=i.length>3?i.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+i.slice(-3):i;return (neg?'-':'')+o+f}
+function numInit(root){[].forEach.call((root||document).querySelectorAll('input[type=number]:not([data-num])'),function(el){
+ el.setAttribute('data-num','1');var raw=dateProto.get.call(el);el.type='text';el.autocomplete='off';
+ Object.defineProperty(el,'value',{configurable:true,get:function(){return dateProto.get.call(el).replace(/,/g,'')},set:function(v){dateProto.set.call(el,lakh(v))}});
+ el.value=raw;
+ el.addEventListener('input',function(){var t=dateProto.get.call(el),c=el.selectionStart==null?t.length:el.selectionStart,k=t.slice(0,c).replace(/[^\d.\-]/g,'').length,n=lakh(t);
+  if(n===t)return;dateProto.set.call(el,n);var j=0,q=0;while(j<n.length&&q<k){if(/[\d.\-]/.test(n.charAt(j)))q++;j++}try{el.setSelectionRange(j,j)}catch(e){}},true)})}
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(nd){if(nd.nodeType===1){dmyInit(nd.matches&&nd.matches('input[type=date]')?nd.parentNode:nd);numInit(nd.matches&&nd.matches('input[type=number]')?nd.parentNode:nd)}})})}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- data ---------- */
 function set(d){if(d&&d.partial&&D){var n=Object.assign({},D);Object.keys(d).forEach(function(k){if(k!=='partial')n[k]=d[k]});d=n}D=d;
@@ -476,6 +507,7 @@ function go(v,pid){if(v==='person')PID=pid;if(v==='worker')WID=pid;view=v;docume
  var tab=v==='person'?'khata':v==='worker'?'labour':v;document.querySelectorAll('#nav button,#bnav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
  document.body.classList.toggle('subpage',v==='person'||v==='worker');if(v==='person')renderPerson();if(v==='worker')renderWorker();window.scrollTo(0,0)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(!b||b.closest('#ov'))return;go(b.dataset.v)});
+$('bHome').onclick=function(){if($('ov').classList.contains('on'))close();go('khata')};
 $('reload').onclick=function(){if(window.__PHONE){var b=this;busy(b,window.__PHONE.syncNow()).then(function(){toast(window.__PHONE.waiting()?'Saved on this phone · will send when online':'Up to date')},function(){})}else load(this).then(function(){toast('Up to date')},function(){})};
 /* ---------- phone app: sync status in the header, refresh after a sync ---------- */
 window.__refresh=function(){return load().catch(function(){})};
@@ -504,11 +536,11 @@ function owes(p){return CURS.some(function(C){return p.bal[C]>0})}
 function renderKhata(){var P=D.people||[],act=P.filter(function(p){return p.active}),t=D.today.slice(0,7);
  var due=act.filter(owes),used=CURS.filter(function(C){return C==='PKR'||P.some(function(p){return p.curs.indexOf(C)>-1})});
  // one figure per currency: PKR big, RMB on its own line under it (only once there is an RMB account)
- var two=function(f,cls){var v={PKR:0,RMB:0,ALIPAY:0};f(v);return used.map(function(C,i){return '<b class="'+(cls||'')+(i?' k2':'')+'">'+rs(v[C],C)+'</b>'}).join('')};
+ var two=function(f,cls){var v={PKR:0,RMB:0,ALIPAY:0};f(v);return used.map(function(C,i){return cls&&i&&!v[C]?'':'<b class="'+(cls||'')+(i?' k2':'')+'">'+rs(v[C],C)+'</b>'}).join('')};   // month boxes skip RMB / Alipay lines that are 0
  var mon=function(ty){return function(v){(D.khata||[]).forEach(function(e){if(e.date.slice(0,7)===t&&e.type===ty)v[e.currency||'PKR']+=e.amount})}};
  $('kKpi').innerHTML='<div class="card kpi"><span>Left to collect</span>'+two(function(v){due.forEach(function(p){CURS.forEach(function(C){if(p.bal[C]>0)v[C]+=p.bal[C]})})})+'<small>'+due.length+' of '+act.length+' '+(act.length===1?'person owes':'people owe')+' you</small></div>'+
-  '<div class="card kpi"><span>Paid back this month</span>'+two(mon('got'),'gin')+'<small>'+esc(monName(t))+'</small></div>'+
-  '<div class="card kpi"><span>Given this month</span>'+two(mon('gave'),'rout')+'<small>'+esc(monName(t))+'</small></div>';
+  '<div class="card kpi"><span>Paid back in '+esc(M[+t.slice(5,7)-1])+'</span>'+two(mon('got'),'gin')+'<small>'+esc(monName(t))+'</small></div>'+
+  '<div class="card kpi"><span>Given in '+esc(M[+t.slice(5,7)-1])+'</span>'+two(mon('gave'),'rout')+'<small>'+esc(monName(t))+'</small></div>';
  var q=KQ.toLowerCase().trim(),L=P.filter(function(p){return (SHOWARCH?!p.active:p.active)&&(!q||p.name.toLowerCase().indexOf(q)>-1||p.phone.replace(/\D/g,'').indexOf(q.replace(/\D/g,'')||'~')>-1)&&
   (KF==='all'||(KF==='due'?owes(p):!owes(p)))}).sort(function(a,b){return KF==='due'?(b.bal.PKR-a.bal.PKR)||(b.bal.RMB-a.bal.RMB)||(b.bal.ALIPAY-a.bal.ALIPAY):(b.last||'')<(a.last||'')?-1:(b.last||'')>(a.last||'')?1:a.name.localeCompare(b.name)});
  $('kList').innerHTML=L.length?L.map(function(p){var nz=p.curs.filter(function(C){return p.bal[C]}),sg=nz.map(function(C){return balTxt(p.bal[C])}).filter(function(x,i,a){return a.indexOf(x)===i});
@@ -523,6 +555,15 @@ $('kArch').onclick=function(){SHOWARCH=!SHOWARCH;renderKhata()};
 $('kList').addEventListener('click',function(e){if(e.target.closest('[data-kadd]')){personDialog();return}var r=e.target.closest('[data-p]');if(r)go('person',r.dataset.p)});
 $('kList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-p]');if(r)go('person',r.dataset.p)}});
 $('kAdd').onclick=function(){personDialog()};
+/* New entry: pick gave or got and the person, then their usual entry form opens */
+$('kNew').onclick=function(){var P=(D.people||[]).filter(function(p){return p.active});if(!P.length){personDialog();return}
+ P.sort(function(a,b){return (b.last||'')<(a.last||'')?-1:(b.last||'')>(a.last||'')?1:a.name.localeCompare(b.name)});
+ dialog('<h3>New entry</h3><div class="tabs2" id="neT" role="radiogroup"><button type="button" class="t-out" aria-checked="false" data-t="gave">You gave</button><button type="button" class="t-in" aria-checked="true" data-t="got">You got</button></div>'+
+  '<input id="neQ" type="search" placeholder="Search name" aria-label="Search people" autocomplete="off"><div class="pick" id="neL" role="radiogroup" aria-label="Person">'+P.map(function(p,i){var nz=p.curs.filter(function(C){return p.bal[C]});
+   return '<label data-n="'+esc((p.name+' '+p.phone).toLowerCase())+'"><input type="radio" name="p" value="'+esc(p.id)+'"'+(i?'':' checked')+'><span class="av">'+esc(initials(p.name))+'</span><span class="pn">'+esc(p.name)+'</span><small>'+(nz.length?esc(rs2(Math.abs(p.bal[nz[0]]),nz[0])):'Settled')+'</small></label>'}).join('')+'</div>',
+  function(f){var id=f.get('p'),t=$('neT').querySelector('[aria-checked=true]').dataset.t;if(!id){toast('Choose a person first.','err');return false}setTimeout(function(){go('person',id);khataDialog(t)},60);return true},'Next');
+ $('neT').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')})};
+ $('neQ').oninput=function(){var q=this.value.toLowerCase().trim(),first=null;document.querySelectorAll('#neL label').forEach(function(l){l.hidden=!!q&&l.dataset.n.indexOf(q)<0;if(!l.hidden&&!first)first=l});var c=document.querySelector('#neL input:checked');if(first&&(!c||c.closest('label').hidden))first.querySelector('input').checked=true}};
 $('kDues').onclick=function(){openPdf(this,call('duesPdf'))};
 function openPdf(btn,p){if(window.__PHONE){busy(btn,p).then(pdfReady,function(){});return}var w=null;try{w=window.open('','_blank')}catch(e){}busy(btn,p).then(function(url){if(w&&!w.closed)w.location.href=url;else{toast('PDF ready · it is in your Google Drive');window.open(url,'_blank')}},function(){if(w)w.close()})}
 
@@ -554,8 +595,8 @@ function renderPerson(){var p=person(PID);if(!p){go('khata');return}
   '<div class="acts">'+(owes(p)&&p.phone?'<button class="sm" id="pWa">'+ic('wa')+'Reminder</button>':'')+'<button class="sm" id="pSt">'+ic('file')+'Statement</button><button class="sm" id="pEd">'+ic('edit')+'Edit</button>'+(p.active?'':'<button class="sm" id="pRes">Restore</button>')+'</div>';
  // one balance: big figure + given/paid back. Two balances (PKR and RMB): one block for each.
  $('pBal').className='card bal'+(two?' bal2':'');
- $('pBal').innerHTML=two?p.curs.map(function(K){var b=p.bal[K];return '<div class="bcur"><div class="lbl">'+CNAME[K]+' · '+balTxt(b).toLowerCase()+'</div><div class="big">'+rs2(Math.abs(b),K)+'</div><small class="mute">Given '+rs(p.gaveBy[K],K)+' · Paid back '+rs(p.gotBy[K],K)+'</small></div>'}).join(''):
-  '<div><div class="lbl">'+balTxt(p.bal[C])+'</div><div class="big">'+rs2(Math.abs(p.bal[C]),C)+'</div></div>'+
+ $('pBal').innerHTML=two?p.curs.map(function(K){var b=p.bal[K];return '<div class="bcur'+(b?'':' done')+'"><div class="lbl">'+CNAME[K]+(b?' · '+balTxt(b).toLowerCase():'')+'</div><div class="big">'+(b?rs2(Math.abs(b),K):'Settled')+'</div><small class="mute">Given '+rs(p.gaveBy[K],K)+' · Paid back '+rs(p.gotBy[K],K)+'</small></div>'}).join(''):
+  '<div'+(p.bal[C]?'':' class="done"')+'><div class="lbl">'+(p.bal[C]?balTxt(p.bal[C]):CNAME[C])+'</div><div class="big">'+(p.bal[C]?rs2(Math.abs(p.bal[C]),C):'Settled')+'</div></div>'+
   '<div class="split"><div><span class="lbl">Given</span><b class="rout">'+rs2(p.gaveBy[C],C)+'</b></div><div><span class="lbl">Paid back</span><b class="gin">'+rs2(p.gotBy[C],C)+'</b></div></div>';
  // running balance, oldest first, then show newest first
  var asc=E.slice().reverse(),bal={PKR:0,RMB:0,ALIPAY:0},BAL={};asc.forEach(function(e){var K=e.currency||C;bal[K]+=e.type==='gave'?e.amount:-e.amount;BAL[e.id]=Math.round(bal[K]*100)/100});
@@ -975,6 +1016,13 @@ dmyInit(document);go('khata');
 load().catch(function(e){$('loading').innerHTML=empty('x','Could not open the ledger',msg(e),'<button class="pri" onclick="location.reload()">Try again</button>')});
 })();
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script>/* new versions: check every time the app comes to the front; when one is ready, reload (after any open form is closed) */
+(function(){if(!("serviceWorker" in navigator))return;var had=!!navigator.serviceWorker.controller,done=false;
+ function reload(){if(done)return;var ov=document.getElementById("ov");if(ov&&ov.classList.contains("on")){setTimeout(reload,1500);return}done=true;location.reload()}
+ navigator.serviceWorker.addEventListener("controllerchange",function(){if(had)reload();had=true});
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+  function check(){if(navigator.onLine!==false)reg.update().catch(function(){})}
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});
+  window.addEventListener("online",check);setInterval(check,30*60*1000)}).catch(function(){})})();</script>
 </body>
 </html>
