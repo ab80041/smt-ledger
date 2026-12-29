@@ -582,8 +582,10 @@ function folder_(name) {
 }
 function e_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function sym_(cur) { return cur === 'ALIPAY' ? 'Alipay RMB ' : cur === 'RMB' ? 'RMB ' : 'Rs '; }
-function rs2_(n, cur) { const v = Math.round(n * 100) / 100; const p = Math.abs(v).toFixed(2).replace(/\.00$/, '').split('.'); return (v < 0 ? '−' : '') + sym_(cur) + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (p[1] ? '.' + p[1] : ''); }
-function rs_(n, cur) { return sym_(cur) + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* money the Pakistani way: 1,000 · 10,000 · 45,00,000 · 4,56,00,000 */
+function grpL_(i) { return i.length > 3 ? i.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + i.slice(-3) : i; }
+function rs2_(n, cur) { const v = Math.round(n * 100) / 100; const p = Math.abs(v).toFixed(2).replace(/\.00$/, '').split('.'); return (v < 0 ? '−' : '') + sym_(cur) + grpL_(p[0]) + (p[1] ? '.' + p[1] : ''); }
+function rs_(n, cur) { return sym_(cur) + (Math.round(n) < 0 ? '-' : '') + grpL_(String(Math.abs(Math.round(n)))); }
 function n_(n) { return rs2_(Math.abs(n), 'PKR').replace('Rs ', ''); }   // plain number for table columns; the heading says Rs or RMB
 function date_(s) {
   const d = String(s).split('-'), m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

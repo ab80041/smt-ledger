@@ -427,11 +427,14 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var CURS=['PKR','RMB','ALIPAY'],CNAME={PKR:'Rupees',RMB:'RMB cash',ALIPAY:'Alipay'},CSEG={PKR:'PKR',RMB:'RMB cash',ALIPAY:'Alipay'};
 var SYM=function(c){return c==='ALIPAY'?'Alipay RMB ':c==='RMB'?'RMB ':'Rs '},UNIT=function(c){return c&&c!=='PKR'?'RMB':'Rs'};
 var HAND=function(c){return c==='ALIPAY'?'Alipay balance':c==='RMB'?'RMB cash in hand':'cash in hand'};
-var rs=function(n,c){return SYM(c)+Math.round(n||0).toLocaleString('en-PK')};
-var rs2=function(n,c){n=+n||0;return (n<0?'−':'')+SYM(c)+Math.abs(n).toLocaleString('en-PK',{maximumFractionDigits:2})};
+/* money is written the Pakistani way everywhere: 1,000 · 10,000 · 45,00,000 · 4,56,00,000 */
+function grpL(i){return i.length>3?i.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+i.slice(-3):i}
+function numL(n,dec){n=Math.abs(+n||0);if(!dec)return grpL(String(Math.round(n)));var p=(Math.round(n*100)/100).toFixed(2).replace(/0+$/,'').replace(/\.$/,'').split('.');return grpL(p[0])+(p[1]?'.'+p[1]:'')}
+var rs=function(n,c){n=Math.round(n||0);return SYM(c)+(n<0?'-':'')+numL(n)};
+var rs2=function(n,c){n=+n||0;return (n<0?'−':'')+SYM(c)+numL(n,2)};
 function setCur(c){CUR=CURS.indexOf(c)>-1?c:'PKR';try{localStorage.setItem('ldCur',CUR)}catch(e){}}
 var CURSEG=function(id,c){return '<div class="seg cseg" id="'+id+'" role="radiogroup" aria-label="Currency">'+CURS.map(function(k){return '<button type="button" data-cur="'+k+'" aria-checked="'+(k===(c||'PKR'))+'">'+CSEG[k]+'</button>'}).join('')+'</div>'};
-var nm=function(n){return Math.abs(+n||0).toLocaleString('en-PK',{maximumFractionDigits:2})};
+var nm=function(n){return numL(n,2)};
 var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var fds=function(s){var p=String(s).split('-');return p.length===3?(+p[2])+' '+M[+p[1]-1]:s};
 var fd=function(s){var p=String(s).split('-');return p.length===3?(+p[2])+' '+M[+p[1]-1]+' '+p[0]:s};
@@ -616,7 +619,7 @@ $('pGave').onclick=function(){khataDialog('gave')};$('pGot').onclick=function(){
 $('pList').addEventListener('click',function(e){if(e.target.closest('[data-rc]'))return;var r=e.target.closest('[data-k]');if(!r)return;var x=(D.khata||[]).find(function(k){return k.id===r.dataset.k});if(x)khataDialog(x.type,x)});
 $('pList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-k]');if(r)r.click()}});
 
-function khataDialog(type,e){var p=person(PID),n=!e;e=e||{type:type,date:D.today,amount:'',note:'',method:'Cash',inCash:false,ref:'',proofUrl:'',fx:0,rate:0,currency:p.currency};var T=e.type,pf,sure=false,over=false;
+function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,date:D.today,amount:'',note:'',method:type==='gave'?'Online transfer':'Cash',inCash:false,ref:'',proofUrl:'',fx:0,rate:0,currency:p.currency};var T=e.type,pf,sure=false,over=false;
  // PAY = money that changed hands, ACC = the balance it counts in (or SPLIT across balances). RMB taken off the rupee balance needs a rate.
  var ACC=e.currency||p.currency,PAY=e.fx>0?(e.fxIn||'RMB'):ACC;
  // a split payment: all its parts (same group)
@@ -624,7 +627,7 @@ function khataDialog(type,e){var p=person(PID),n=!e;e=e||{type:type,date:D.today
  if(G.length){ACC='SPLIT';PAY=e.fxIn||'RMB';sTot=0;G.forEach(function(x){var v=x.fx>0?x.fx:x.amount;sTot+=v;if(x.currency==='PKR')sRate=x.rate;else SP[x.currency]=v});sTot=Math.round(sTot*100)/100}
  var SPC=['RMB','ALIPAY'];
  function oldPart(C){return G.reduce(function(a,x){return a+(x.currency===C?(x.type==='gave'?x.amount:-x.amount):0)},0)}   // what the old split did to balance C
- var meth=['Cash','Bank transfer','JazzCash','Easypaisa','Cheque','Goods'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
+ var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque','Goods'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
  var dl=dialog('<h3>'+(n?'':'Edit entry · ')+esc(p.name)+'</h3>'+
   '<div class="tabs2" role="radiogroup"><button type="button" class="t-out" data-t="gave">You gave</button><button type="button" class="t-in" data-t="got">You got</button></div>'+
   '<div class="fld"><span class="flab" id="kFxL">Paid in</span>'+CURSEG('kCur',PAY)+'</div>'+
@@ -654,6 +657,7 @@ function khataDialog(type,e){var p=person(PID),n=!e;e=e||{type:type,date:D.today
   .then(function(r){toast(n?(T==='gave'?'Saved · given to ':'Saved · payment from ')+p.name:'Entry updated');return r})},n?'Save':'Save changes');
  var g=function(x){return dl.querySelector('[name='+x+']')};
  function upd(){dl.querySelectorAll('.tabs2 button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.t===T?'true':'false')});
+  if(n&&!mT)g('m').value=T==='gave'?'Online transfer':'Cash';   // new entry: Given as = Online transfer, Paid by = Cash, until you choose
   $('kNoteL').innerHTML=T==='gave'?'What for <span class="opt">· e.g. loan, 20 ctn tissue on credit</span>':'Note <span class="opt">· optional, e.g. 2nd instalment</span>';
   g('no').placeholder=T==='gave'?'What was given':'Optional';
   $('kMeL').textContent=T==='gave'?'Given as':'Paid by';
@@ -690,7 +694,7 @@ function khataDialog(type,e){var p=person(PID),n=!e;e=e||{type:type,date:D.today
  function split(){var o={tot:Math.round((+g('sT').value||0)*100)/100,rate:+g('sR').value||0};SPC.forEach(function(C){o[C]=Math.round((+g('s'+C).value||0)*100)/100});o.rest=Math.round((o.tot-o.RMB-o.ALIPAY)*100)/100;return o}
  ['a','fx','rt','sT','sR','sRMB','sALIPAY'].forEach(function(k){g(k).addEventListener('input',upd)});
  $('kSp').addEventListener('click',function(ev){var b=ev.target.closest('[data-fill]');if(!b)return;var C=b.dataset.fill,sp=split(),owed=Math.round(((p.bal[C]||0)-oldPart(C))*100)/100;
-  var room=sp.tot?Math.max(0,Math.round((sp.tot-sp[C==='RMB'?'ALIPAY':'RMB'])*100)/100):owed;g('s'+C).value=Math.max(0,Math.min(owed,room))||'';upd()});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);
+  var room=sp.tot?Math.max(0,Math.round((sp.tot-sp[C==='RMB'?'ALIPAY':'RMB'])*100)/100):owed;g('s'+C).value=Math.max(0,Math.min(owed,room))||'';upd()});g('m').addEventListener('change',function(){mT=true});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);
  $('kCur').addEventListener('click',function(ev){var b=ev.target.closest('[data-cur]');if(!b)return;PAY=b.dataset.cur;
   if(PAY!=='PKR')ACC=(p.bal[PAY]>0&&!(p.bal.PKR>0))||p.currency===PAY?PAY:'PKR';   // default: off the rupee balance, unless he only owes in this wallet
   upd();(PAY!=='PKR'&&ACC==='PKR'?g('fx'):g('a')).focus()});
@@ -752,7 +756,7 @@ $('cList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.ta
 function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',category:'',party:'',method:'Cash',note:'',receiptUrl:'',ref:'',currency:CUR};type=c.type;var pf,sure=false,over=false,K=c.currency||'PKR';
  var inn=type==='in',cats=cashCats(),lastIn=curCash(K).find(function(x){return x.type==='in'&&x.source==='cash'})||(D.cash||[]).find(function(x){return x.type==='in'&&x.source==='cash'});
  if(n&&inn)c.party=lastIn?lastIn.party:'';
- var meth=['Cash','Bank transfer','JazzCash','Easypaisa','Cheque'];if(c.method&&meth.indexOf(c.method)<0)meth.push(c.method);
+ var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque'];if(c.method&&meth.indexOf(c.method)<0)meth.push(c.method);
  var parties=[];(D.cash||[]).forEach(function(x){if(x.party&&parties.indexOf(x.party)<0)parties.push(x.party)});
  var dl=dialog('<h3>'+(n?(inn?'Money received':'Money spent'):(inn?'Edit money received':'Edit money spent'))+'</h3>'+
   '<div class="fld"><span class="flab">Currency</span>'+CURSEG('dCur',K)+'</div>'+
@@ -960,7 +964,7 @@ function workDialog(G){var w=worker(WID),n=!G||!G.length;G=G||[];var R=D.rates||
  if(!n)$('wkDel').onclick=function(){confirmBox('Delete this delivery of '+nm(G.reduce(function(a,l){return a+l.qty},0))+' pieces on '+fd(G[0].date)+'?',function(){return call('deleteLabour',G[0].id).then(function(r){toast('Delivery deleted');return r})},'Delete')}}
 
 function payDialog(e){var w=worker(WID),n=!e;e=e||{date:D.today,amount:'',method:'Cash',note:'',inCash:true,ref:''};var sure=false,over=false;
- var meth=['Cash','Bank transfer','JazzCash','Easypaisa','Cheque'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
+ var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
  var due=Math.round((w.balance+(n?0:e.amount))*100)/100;
  var dl=dialog('<h3>'+(n?'Pay':'Edit payment')+' · '+esc(w.name)+'</h3>'+
   (due>0?'<button type="button" class="fullpay" id="pyF">Pay the full balance · <b>'+rs2(due)+'</b></button>':'<p class="mute sm" style="margin:0">'+(due<0?'You have already paid '+rs2(-due)+' in advance. Another payment is also an advance.':'Nothing is owed right now. A payment now is an advance for the next work.')+'</p>')+
