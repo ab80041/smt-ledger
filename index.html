@@ -190,6 +190,12 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
  #kKpi .kpi span{font-size:12px}
 }
 .bal .done .lbl{color:var(--ok)}.bal .done .big{color:var(--ok)}
+.jcard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px}
+.jcard .jk{flex:1;min-width:150px}.jcard .jk span{display:block;font-size:13px;color:var(--mute)}.jcard .jk b{font:700 24px/30px var(--sysd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.jcard .jb{display:flex;gap:8px}.jcard .jb button{min-height:40px;font-size:14px}
+.av.jl{background:var(--soft);color:var(--ink)}
+.bin{max-height:56vh;overflow:auto;margin:0}.bin .row{align-items:center}.bin .grow b,.bin .grow span{white-space:normal}
+.pinin{font-size:24px;letter-spacing:.5em;text-align:center}
 .sumline{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:0 2px 10px}.sumline:empty{display:none}.sumline b{color:var(--ink);font-weight:600}
 
 /* list rows */
@@ -372,7 +378,7 @@ a.chip{color:var(--info);background:var(--infoS)}
   <section class="view" id="v-worker">
    <button class="back" id="wBack"><svg class="i"><use href="#i-back"/></svg>Labour</button>
    <div class="phead" id="wHead"></div>
-   <div class="cards"><div class="card bal" id="wBal"></div><div class="card flush" id="wList"></div></div>
+   <div class="cards"><div class="card bal" id="wBal"></div><div class="card jcard" id="wJali"></div><div class="card flush" id="wList"></div></div>
    <div class="gg"><button class="g-in" id="wWork"><svg class="i"><use href="#i-down"/></svg>Pieces received</button><button class="g-out" id="wPay"><svg class="i"><use href="#i-up"/></svg>Pay</button></div>
   </section>
 
@@ -397,6 +403,9 @@ a.chip{color:var(--info);background:var(--infoS)}
     <div class="card"><h3>Spending categories</h3>
      <div class="catl" id="catL"></div>
      <div style="display:flex;gap:8px"><input id="catN" placeholder="New category, e.g. Courier"><button id="catA">Add</button></div></div>
+    <div class="card" id="binCard"><h3>Deleted entries</h3><div id="binBody"></div></div>
+    <div class="card" id="bkCard"><h3>Daily backup</h3><div id="bkBody"></div></div>
+    <div class="card" id="lockCard" hidden><h3>App lock</h3><div id="lockBody"></div></div>
     <div class="card" id="phoneCard"><h3>Phone app (works offline)</h3><div id="phoneBody"><p class="mute sm" style="margin:0">Use the ledger on iPhone and Android even with no internet.</p><div><button id="phoneKey">Show phone app key</button></div></div></div>
     <div class="card"><h3>Appearance</h3>
      <div class="seg" id="themeSeg" role="radiogroup"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
@@ -530,6 +539,42 @@ function phoneCard(){var P=window.__PHONE,b=$('phoneBody');if(!P||!b)return;var 
 $('phoneKey').onclick=function(){var b=this;busy(b,call('phoneAppKey')).then(function(k){$('phoneBody').innerHTML='<p class="sm" style="margin:0">Phone app key:</p><div class="keyb" id="keyB">'+esc(k)+'</div>'+
   '<p class="mute sm" style="margin:0">On the phone, open the phone app and paste this key with the web app link. Keep it private: anyone with the link and this key can see and change the ledger.</p>'+
   '<div><button type="button" id="keyC">Copy key</button></div>';$('keyC').onclick=function(){try{navigator.clipboard.writeText(k).then(function(){toast('Key copied')})}catch(e){toast('Select the key and copy it','err')}}},function(){})};
+/* ---------- Deleted entries: every delete keeps a copy, which can be put back ---------- */
+function whenTxt(t){var d=new Date(t);return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function binCard(){var L=D.deleted||[],t=D.today.slice(0,7),mo=L.filter(function(x){var d=new Date(x.at);return d.getFullYear()+'-'+pad(d.getMonth()+1)===t}).length;
+ $('binBody').innerHTML='<p class="mute sm" style="margin:0">'+(L.length?esc(mo+' deleted this month · '+L.length+' in total. A deleted entry can be put back with Restore.'):'Nothing deleted yet. When an entry is deleted, a copy is kept here so it can be put back.')+'</p>'+
+  (L.length?'<div><button type="button" id="binOpen">'+ic('book')+'See deleted entries</button></div>':'');
+ if($('binOpen'))$('binOpen').onclick=binDialog}
+function binDialog(){var dl=dialog('<h3>Deleted entries</h3><p class="mute sm" style="margin:0">Newest first. Restore puts the entry back exactly as it was.</p><div class="card flush bin" id="binL"></div>',function(){return true},'Done',true);
+ $('dX').hidden=true;
+ function draw(){var L=D.deleted||[];$('binL').innerHTML=L.length?L.map(function(x){return '<div class="row"><div class="grow"><b>'+esc(x.summary)+'</b><span>'+esc(x.what+' · deleted '+whenTxt(x.at)+(x.user?' by '+x.user:''))+(x.restored?' · <b class="gin">restored '+esc(whenTxt(x.restored))+'</b>':'')+'</span></div>'+
+   (x.restored?'':'<div><button type="button" class="sm" data-rs="'+esc(x.id)+'">Restore</button></div>')+'</div>'}).join(''):empty('book','Nothing deleted','')}
+ $('binL').addEventListener('click',function(e){var b=e.target.closest('[data-rs]');if(!b)return;busy(b,call('restoreDeleted',b.dataset.rs)).then(function(r){set(r);toast('Entry restored');draw()},function(){})});
+ draw()}
+/* ---------- Daily backup (computer only: the copies are made in your Google Drive) ---------- */
+function backupCard(){var c=$('bkCard');if(window.__PHONE){c.hidden=true;return}c.hidden=false;
+ call('backupStatus').then(function(s){draw(s)},function(){$('bkBody').innerHTML='<p class="mute sm" style="margin:0">Backup status could not be read.</p>'});
+ function draw(s){$('bkBody').innerHTML=(s.on?'<p class="sm" style="margin:0"><b class="gin">On</b> · a full copy of your sheet every night at about 2 am. The newest '+s.keep+' are kept, older ones are deleted.</p>':
+   '<p class="sm" style="margin:0"><b class="rout">Off</b> · To turn it on once: open the Apps Script editor, choose <b>turnOnDailyBackup</b> in the list at the top, press <b>Run</b> and allow access. After that a copy is made every night and the newest '+s.keep+' are kept.</p>')+
+  '<p class="mute sm" style="margin:0">'+(s.last?'Last backup '+esc(whenTxt(s.last))+' · '+s.count+' cop'+(s.count===1?'y':'ies')+' kept':'No backup made yet.')+'</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bkNow">Back up now</button>'+(s.folderUrl?'<a class="btn" href="'+esc(s.folderUrl)+'" target="_blank" rel="noopener">Open backups folder</a>':'')+'</div>';
+  $('bkNow').onclick=function(){busy(this,call('backupNow')).then(function(s2){toast('Backup made');draw(s2)},function(){})}}}
+/* ---------- App lock (phone app only) ---------- */
+function lockCard(){var L=window.__LOCK,c=$('lockCard');if(!L||!window.__PHONE){c.hidden=true;return}c.hidden=false;
+ L.status().then(function(s){
+  $('lockBody').innerHTML='<p class="sm" style="margin:0">'+(s.on?'<b class="gin">On</b> · the app asks for your PIN'+(s.faceId?' or Face ID':'')+' when it opens, and after a minute in the background.':'<b class="rout">Off</b> · anyone holding this phone can open the ledger.')+'</p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(s.on?'<button type="button" id="lkCh">Change PIN</button>'+(s.canFaceId?'<button type="button" id="lkFace">'+(s.faceId?'Stop using Face ID':'Use Face ID')+'</button>':'')+'<button type="button" class="danger" id="lkOff">Turn off</button>':'<button type="button" class="pri" id="lkOn">Turn on</button>')+'</div>';
+  if($('lkOn'))$('lkOn').onclick=function(){pinDialog(false)};
+  if($('lkCh'))$('lkCh').onclick=function(){pinDialog(true)};
+  if($('lkOff'))$('lkOff').onclick=function(){askPin('Turn off the app lock',function(){L.off();toast('App lock off');lockCard()})};
+  if($('lkFace'))$('lkFace').onclick=function(){if(s.faceId){L.faceIdOff();toast('Face ID off');lockCard();return}
+   busy(this,L.faceIdOn()).then(function(){toast('Face ID on');lockCard()},function(e){toast(e&&e.name==='NotAllowedError'?'Face ID was cancelled.':'Face ID could not be turned on on this phone.','err')})};
+ })}
+function pinField(n,label){return '<label>'+label+'<input name="'+n+'" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="pinin"></label>'}
+function askPin(title,done){dialog('<h3>'+esc(title)+'</h3>'+pinField('o','Your PIN'),function(f){return window.__LOCK.check(f.get('o')).then(function(ok){if(!ok)throw new Error('Wrong PIN.');done();return null})},'OK')}
+function pinDialog(change){dialog('<h3>'+(change?'Change PIN':'Turn on app lock')+'</h3><p class="mute sm" style="margin:0">Choose a 4-digit PIN. You need it every time the app opens.</p>'+(change?pinField('o','Current PIN'):'')+pinField('p','New PIN')+pinField('q','New PIN again'),
+ function(f){var L=window.__LOCK,p=f.get('p'),q=f.get('q');if(!/^\d{4}$/.test(p)){toast('The PIN must be 4 digits.','err');return false}if(p!==q){toast('The two PINs are not the same.','err');return false}
+  return (change?L.check(f.get('o')):Promise.resolve(true)).then(function(ok){if(!ok)throw new Error('The current PIN is wrong.');return L.setPin(p)}).then(function(){toast(change?'PIN changed':'App lock on');lockCard();return null})},change?'Save':'Turn on')}
 function person(id){return (D.people||[]).find(function(p){return p.id===id})}
 function waNum(p){var d=String(p||'').replace(/\D/g,'');if(/^03\d{9}$/.test(d))d='92'+d.slice(1);else if(/^3\d{9}$/.test(d))d='92'+d;return d}
 function balTxt(b){return b>0?'Left to pay':b<0?'You owe them':'Settled'}
@@ -627,7 +672,7 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
  if(G.length){ACC='SPLIT';PAY=e.fxIn||'RMB';sTot=0;G.forEach(function(x){var v=x.fx>0?x.fx:x.amount;sTot+=v;if(x.currency==='PKR')sRate=x.rate;else SP[x.currency]=v});sTot=Math.round(sTot*100)/100}
  var SPC=['RMB','ALIPAY'];
  function oldPart(C){return G.reduce(function(a,x){return a+(x.currency===C?(x.type==='gave'?x.amount:-x.amount):0)},0)}   // what the old split did to balance C
- var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque','Goods'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
+ var meth=['Cash','Online transfer','Bank deposit','JazzCash','Easypaisa','Cheque','Goods'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
  var dl=dialog('<h3>'+(n?'':'Edit entry · ')+esc(p.name)+'</h3>'+
   '<div class="tabs2" role="radiogroup"><button type="button" class="t-out" data-t="gave">You gave</button><button type="button" class="t-in" data-t="got">You got</button></div>'+
   '<div class="fld"><span class="flab" id="kFxL">Paid in</span>'+CURSEG('kCur',PAY)+'</div>'+
@@ -756,7 +801,7 @@ $('cList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.ta
 function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',category:'',party:'',method:'Cash',note:'',receiptUrl:'',ref:'',currency:CUR};type=c.type;var pf,sure=false,over=false,K=c.currency||'PKR';
  var inn=type==='in',cats=cashCats(),lastIn=curCash(K).find(function(x){return x.type==='in'&&x.source==='cash'})||(D.cash||[]).find(function(x){return x.type==='in'&&x.source==='cash'});
  if(n&&inn)c.party=lastIn?lastIn.party:'';
- var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque'];if(c.method&&meth.indexOf(c.method)<0)meth.push(c.method);
+ var meth=['Cash','Online transfer','Bank deposit','JazzCash','Easypaisa','Cheque'];if(c.method&&meth.indexOf(c.method)<0)meth.push(c.method);
  var parties=[];(D.cash||[]).forEach(function(x){if(x.party&&parties.indexOf(x.party)<0)parties.push(x.party)});
  var dl=dialog('<h3>'+(n?(inn?'Money received':'Money spent'):(inn?'Edit money received':'Edit money spent'))+'</h3>'+
   '<div class="fld"><span class="flab">Currency</span>'+CURSEG('dCur',K)+'</div>'+
@@ -848,7 +893,7 @@ function statementDialog(kind,pid){var t=D.today,y=+t.slice(0,4),mo=+t.slice(5,7
  load()}
 
 /* ================= SETTINGS ================= */
-function renderSettings(){if(window.__PHONE)phoneCard();var s=D.settings;['name','phone','address','reminder'].forEach(function(k){var el=$('s_'+k);if(document.activeElement!==el)el.value=s[k]||''});
+function renderSettings(){if(window.__PHONE)phoneCard();binCard();backupCard();lockCard();var s=D.settings;['name','phone','address','reminder'].forEach(function(k){var el=$('s_'+k);if(document.activeElement!==el)el.value=s[k]||''});
  var im=s.signImg;if(/^data:image\//.test(im||'')){$('sigPrev').innerHTML='<img src="'+esc(im)+'" alt="Signature">';$('sigX').hidden=false}else{$('sigPrev').textContent='No signature';$('sigX').hidden=true}
  if(document.activeElement!==$('sigN'))$('sigN').value=s.signName||'';
  $('catL').innerHTML=(D.categories||[]).map(function(c,i){return '<span>'+esc(c)+'<button type="button" data-ci="'+i+'" aria-label="Remove '+esc(c)+'">✕</button></span>'}).join('')}
@@ -889,7 +934,7 @@ function renderLabour(){var W=D.workers||[],act=W.filter(function(w){return w.ac
   '<div class="card kpi"><span>Paid this month</span><b class="gin">'+rs(paid)+'</b><small>'+esc(monName(t))+'</small></div>';
  var q=LQ.toLowerCase().trim(),list=W.filter(function(w){return w.active&&(!q||w.name.toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return (b.balance>0)-(a.balance>0)||((b.last||'')<(a.last||'')?-1:(b.last||'')>(a.last||'')?1:a.name.localeCompare(b.name))});
  $('lList').innerHTML=list.length?list.map(function(w){var b=w.balance;
-  return '<div class="row" data-w="'+esc(w.id)+'" tabindex="0"><div class="av">'+esc(initials(w.name))+'</div><div class="grow"><b>'+esc(w.name)+'</b><span>'+esc([w.last?'Last entry '+fds(w.last):'No entries yet',w.pieces?nm(w.pieces)+' pcs made':'',w.phone].filter(Boolean).join(' · '))+'</span></div>'+
+  return '<div class="row" data-w="'+esc(w.id)+'" tabindex="0"><div class="av">'+esc(initials(w.name))+'</div><div class="grow"><b>'+esc(w.name)+'</b><span>'+esc([w.last?'Last entry '+fds(w.last):'No entries yet',w.pieces?nm(w.pieces)+' pcs made':'',w.jali?'Jali '+nm(w.jali)+' kg with them':'',w.phone].filter(Boolean).join(' · '))+'</span></div>'+
    '<div class="amt">'+(b?'<b class="'+(b>0?'rout':'')+'">'+rs2(Math.abs(b))+'</b><span>'+wTxt(b)+'</span>':'<b><span style="font-size:15px;color:var(--ok)">Settled</span></b>')+'</div></div>'}).join('')
   :W.filter(function(w){return w.active}).length?empty('people','Nobody here','Try another name.'):empty('people','No families yet','Add a family who makes products for you, then set the pay per piece under "Rates".','<button class="pri" data-ladd="1">'+ic('plus')+'Add family</button>')}
 $('lQ').addEventListener('input',function(){LQ=this.value;renderLabour()});
@@ -899,26 +944,35 @@ $('lAdd').onclick=function(){workerDialog()};$('lRates').onclick=function(){rate
 
 function renderWorker(){var w=worker(WID);if(!w){go('labour');return}
  var E=(D.labour||[]).filter(function(e){return e.workerId===w.id});
+ var JT={jali:1,jback:1,jused:1};
  $('wHead').innerHTML='<div class="av">'+esc(initials(w.name))+'</div><div class="grow"><h2>'+esc(w.name)+'</h2><span class="mute sm">'+(w.phone?'<a href="tel:'+esc(w.phone.replace(/[^\d+]/g,''))+'">'+esc(w.phone)+'</a>':'No phone')+(w.note?' · '+esc(w.note):'')+(w.active?'':' · archived')+'</span></div>'+
   '<div class="acts"><button class="sm" id="wSt">'+ic('file')+'Statement</button><button class="sm" id="wEd">'+ic('edit')+'Edit</button>'+(w.active?'':'<button class="sm" id="wRes">Restore</button>')+'</div>';
  $('wBal').innerHTML='<div><div class="lbl">'+wTxt(w.balance)+'</div><div class="big'+(w.balance>0?' rout':'')+'">'+rs2(Math.abs(w.balance))+'</div></div>'+
   '<div class="split"><div><span class="lbl">Work done</span><b>'+rs2(w.earned)+'</b></div><div><span class="lbl">Paid</span><b class="gin">'+rs2(w.paid)+'</b></div><div><span class="lbl">Pieces</span><b>'+nm(w.pieces)+'</b></div></div>';
+ $('wJali').innerHTML='<div class="jk"><span>Jali with them</span><b>'+nm(w.jali||0)+' kg</b></div>'+(w.active?'<div class="jb"><button type="button" id="wJg">'+ic('up')+'Gave jali</button><button type="button" id="wJb">'+ic('down')+'Jali back</button></div>':'');
  // one row per delivery (all its products together) or payment, newest first, with the running balance
- var items=[],seen={};E.forEach(function(e){if(e.type==='work'&&e.grp){if(seen[e.grp]){seen[e.grp].lines.push(e);return}seen[e.grp]={kind:'work',id:e.id,grp:e.grp,date:e.date,at:e.at,note:e.note,lines:[e]};items.push(seen[e.grp])}else items.push(e.type==='work'?{kind:'work',id:e.id,date:e.date,at:e.at,note:e.note,lines:[e]}:{kind:'pay',id:e.id,date:e.date,at:e.at,e:e})});
- items.forEach(function(it){it.amount=it.kind==='work'?Math.round(it.lines.reduce(function(a,l){return a+l.amount},0)*100)/100:it.e.amount});
- var bal=0;items.slice().reverse().forEach(function(it){bal+=it.kind==='work'?it.amount:-it.amount;it.bal=Math.round(bal*100)/100});
+ var items=[],seen={};E.forEach(function(e){if(JT[e.type]){var k='j'+(e.grp||e.id);if(seen[k]){seen[k].lines.push(e);return}seen[k]={kind:'jali',id:e.id,grp:e.grp,date:e.date,at:e.at,note:e.note,lines:[e]};items.push(seen[k]);return}
+  if(e.type==='work'&&e.grp){if(seen[e.grp]){seen[e.grp].lines.push(e);return}seen[e.grp]={kind:'work',id:e.id,grp:e.grp,date:e.date,at:e.at,note:e.note,lines:[e]};items.push(seen[e.grp])}else items.push(e.type==='work'?{kind:'work',id:e.id,date:e.date,at:e.at,note:e.note,lines:[e]}:{kind:'pay',id:e.id,date:e.date,at:e.at,e:e})});
+ items.forEach(function(it){if(it.kind==='jali'){it.kg=it.lines.reduce(function(a,l){return a+(l.type==='jali'?l.qty:-l.qty)},0);it.amount=0;return}it.amount=it.kind==='work'?Math.round(it.lines.reduce(function(a,l){return a+l.amount},0)*100)/100:it.e.amount});
+ var bal=0,jb=0;items.slice().reverse().forEach(function(it){if(it.kind==='jali'){jb+=it.kg;it.jb=Math.round(jb*100)/100;return}bal+=it.kind==='work'?it.amount:-it.amount;it.bal=Math.round(bal*100)/100});
  var last='';
  $('wList').innerHTML=items.length?items.map(function(it){var h=it.date!==last?'<div class="dhead">'+esc(dayHead(it.date))+'</div>':'';last=it.date;var wk=it.kind==='work';
+  if(it.kind==='jali'){var gv=it.lines.find(function(l){return l.type==='jali'}),bk=it.lines.find(function(l){return l.type==='jback'}),us=it.lines.find(function(l){return l.type==='jused'});
+   var ttl=gv?'Gave jali · '+nm(gv.qty)+' kg':bk?'Jali back · '+nm(bk.qty)+' kg':'Jali cleared as used';
+   return h+'<div class="row" data-li="'+esc(it.id)+'" tabindex="0"><div class="av jl">'+ic('box')+'</div><div class="grow"><b>'+ttl+'</b><span>'+esc([us?'Rest '+nm(us.qty)+' kg cleared as used':'',it.note].filter(Boolean).join(' · ')||'Raw material')+'</span></div>'+
+    '<div class="amt"><b>'+(gv?'+'+nm(gv.qty):bk?'−'+nm(bk.qty):'−'+nm(us?us.qty:0))+' kg</b><span>With them '+nm(it.jb)+' kg</span></div></div>'}
   var sub=wk?it.lines.map(function(l){return l.product+' '+nm(l.qty)+' × '+nm(l.rate)}).join(' · ')+(it.note?' · '+it.note:''):[it.e.note,it.e.method&&it.e.method!=='Cash'?it.e.method:'',it.e.ref?'Ref '+it.e.ref:''].filter(Boolean).join(' · ')||'Payment';
   return h+'<div class="row" data-li="'+esc(it.id)+'" tabindex="0"><div class="av '+(wk?'in':'out')+'">'+ic(wk?'down':'up')+'</div><div class="grow"><b>'+(wk?'Pieces received · '+nm(it.lines.reduce(function(a,l){return a+l.qty},0))+' pcs':'Paid')+'</b><span>'+esc(sub)+'</span>'+(!wk&&it.e.inCash?'<div class="chips"><span class="chip">In cash book</span></div>':'')+'</div>'+
    '<div class="amt"><b class="'+(wk?'':'gin')+'">'+rs2(it.amount)+'</b><span>Bal '+rs2(it.bal)+'</span></div></div>'}).join('')
-  :empty('book','No entries yet','Tap "Pieces received" when the family brings finished goods, and "Pay" when you pay them.');
+  :empty('book','No entries yet','Tap "Gave jali" when you give them jali, "Pieces received" when they bring finished goods, and "Pay" when you pay them.');
+ if($('wJg')){$('wJg').onclick=function(){jaliDialog('jali')};$('wJb').onclick=function(){jaliDialog('jback')}}
  $('wSt').onclick=function(){labourStatementDialog(w)};$('wEd').onclick=function(){workerDialog(w)};
  if($('wRes'))$('wRes').onclick=function(){busy(this,call('deleteWorker',w.id,true)).then(function(r){set(r);toast(w.name+' restored')},function(){})};
  $('wWork').disabled=$('wPay').disabled=!w.active}
 $('wBack').onclick=function(){go('labour')};
 $('wWork').onclick=function(){workDialog()};$('wPay').onclick=function(){payDialog()};
 $('wList').addEventListener('click',function(e){var r=e.target.closest('[data-li]');if(!r)return;var x=(D.labour||[]).find(function(k){return k.id===r.dataset.li});if(!x)return;
+ if({jali:1,jback:1,jused:1}[x.type]){jaliDialog(null,(D.labour||[]).filter(function(k){return x.grp?k.grp===x.grp:k.id===x.id}));return}
  if(x.type==='pay')payDialog(x);else workDialog((D.labour||[]).filter(function(k){return x.grp?k.grp===x.grp:k.id===x.id}))});
 $('wList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-li]');if(r)r.click()}});
 
@@ -964,7 +1018,7 @@ function workDialog(G){var w=worker(WID),n=!G||!G.length;G=G||[];var R=D.rates||
  if(!n)$('wkDel').onclick=function(){confirmBox('Delete this delivery of '+nm(G.reduce(function(a,l){return a+l.qty},0))+' pieces on '+fd(G[0].date)+'?',function(){return call('deleteLabour',G[0].id).then(function(r){toast('Delivery deleted');return r})},'Delete')}}
 
 function payDialog(e){var w=worker(WID),n=!e;e=e||{date:D.today,amount:'',method:'Cash',note:'',inCash:true,ref:''};var sure=false,over=false;
- var meth=['Cash','Online transfer','Bank transfer','JazzCash','Easypaisa','Cheque'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
+ var meth=['Cash','Online transfer','Bank deposit','JazzCash','Easypaisa','Cheque'];if(e.method&&meth.indexOf(e.method)<0)meth.push(e.method);
  var due=Math.round((w.balance+(n?0:e.amount))*100)/100;
  var dl=dialog('<h3>'+(n?'Pay':'Edit payment')+' · '+esc(w.name)+'</h3>'+
   (due>0?'<button type="button" class="fullpay" id="pyF">Pay the full balance · <b>'+rs2(due)+'</b></button>':'<p class="mute sm" style="margin:0">'+(due<0?'You have already paid '+rs2(-due)+' in advance. Another payment is also an advance.':'Nothing is owed right now. A payment now is an advance for the next work.')+'</p>')+
@@ -986,6 +1040,31 @@ function payDialog(e){var w=worker(WID),n=!e;e=e||{date:D.today,amount:'',method
  if($('pyF'))$('pyF').onclick=function(){g('a').value=due;upd()};upd();
  if(!n)$('pyDel').onclick=function(){confirmBox('Delete this payment of '+rs2(e.amount)+' on '+fd(e.date)+'?',function(){return call('deleteLabour',e.id).then(function(r){toast('Payment deleted');return r})},'Delete')}}
 
+/* Jali given / brought back, in kg. "Clear the rest" writes off what is still with them as used, so the next making starts from 0. */
+function jaliDialog(type,G){var w=worker(WID),n=!G||!G.length;G=G||[];
+ var gv=G.find(function(l){return l.type==='jali'}),bk=G.find(function(l){return l.type==='jback'}),us=G.find(function(l){return l.type==='jused'}),T=n?type:gv?'jali':'jback';
+ var base=Math.round(((w.jali||0)-G.reduce(function(a,l){return a+(l.type==='jali'?l.qty:-l.qty)},0))*100)/100;   // with them, without this entry
+ var e=n?{date:D.today,note:'',kg:''}:{date:G[0].date,note:G[0].note,kg:gv?gv.qty:bk?bk.qty:''};
+ var dl=dialog('<h3>'+(n?'Jali':'Edit jali')+' · '+esc(w.name)+'</h3>'+
+  '<div class="tabs2" role="radiogroup"><button type="button" class="t-out" data-t="jali">Gave jali</button><button type="button" class="t-in" data-t="jback">Jali back</button></div>'+
+  '<p class="mute sm" style="margin:0" id="jNow"></p>'+
+  '<div class="two st"><label class="amt-in">Kg<input name="kg" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(e.kg)+'"></label><label>Date<input name="dt" type="date" value="'+esc(e.date)+'"></label></div>'+
+  '<label class="chk" id="jClrF"><input type="checkbox" name="clr"'+(us?' checked':'')+'> <span id="jClrL">Clear the rest as used</span></label>'+
+  '<label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(e.note)+'" placeholder="e.g. batch 4, white jali"></label><p class="after" id="jAfter"></p>'+
+  (n?'':'<button type="button" class="danger" id="jDel" style="justify-self:start">Delete entry</button>'),
+ function(f){return call('saveJali',{grp:n?'':(G[0].grp||''),workerId:w.id,type:T,kg:f.get('kg'),date:f.get('dt'),note:f.get('no'),clearRest:T==='jback'&&!!f.get('clr')})
+  .then(function(r){toast(T==='jali'?'Saved · jali given to '+w.name:'Saved · jali back from '+w.name);return r})},n?'Save':'Save changes');
+ var g=function(x){return dl.querySelector('[name='+x+']')};
+ function upd(){dl.querySelectorAll('.tabs2 button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.t===T?'true':'false')});
+  var kg=+g('kg').value||0,after=Math.round((base+(T==='jali'?kg:-kg))*100)/100;
+  $('jNow').textContent='With them now: '+nm(base)+' kg';$('jClrF').hidden=T!=='jback';
+  $('jClrL').textContent=after>0?'Clear the rest as used ('+nm(after)+' kg), to start the next making from 0':'Clear the rest as used';
+  var clr=T==='jback'&&g('clr').checked;
+  $('jAfter').innerHTML=after<0?'<span class="rout">That is more than they have ('+nm(base)+' kg).</span>':(kg||clr?'With them after this: <b>'+nm(clr?0:after)+' kg</b>':'')}
+ dl.querySelector('.tabs2').onclick=function(ev){var b=ev.target.closest('[data-t]');if(!b||!n&&G.length)return;T=b.dataset.t;upd()};
+ g('kg').addEventListener('input',upd);g('clr').addEventListener('change',upd);upd();
+ if(!n)$('jDel').onclick=function(){confirmBox('Delete this jali entry of '+fd(G[0].date)+'?',function(){return call('deleteLabour',G[0].id).then(function(r){toast('Entry deleted');return r})},'Delete')}}
+
 function labourStatementDialog(w){var t=D.today,y=+t.slice(0,4),mo=+t.slice(5,7),pm=mo===1?12:mo-1,py=mo===1?y-1:y,first=t;
  (D.labour||[]).forEach(function(e){if(e.workerId===w.id&&e.date<first)first=e.date});
  var lastOf=function(yy,mm){return yy+'-'+pad(mm)+'-'+pad(new Date(yy,mm,0).getDate())};
@@ -999,9 +1078,9 @@ function labourStatementDialog(w){var t=D.today,y=+t.slice(0,4),mo=+t.slice(5,7)
    var h='<p class="mute sm" style="margin:0 0 6px">'+esc(fd(st.from))+' – '+esc(fd(st.to))+' · '+nm(st.pieces)+' pcs</p><div class="stw"><table class="stt"><thead><tr><th>Date</th><th>Details</th><th>Work</th><th>Paid</th><th>Balance</th></tr></thead><tbody>'+
     (st.opening?'<tr><td>'+esc(fds(st.from))+'</td><td class="mute">Balance before</td><td></td><td></td><td><b>'+(st.opening<0?'−':'')+nm(st.opening)+'</b></td></tr>':'')+
     (st.rows.length?st.rows.map(function(e){var wk=e.type==='work';return '<tr><td>'+esc(fds(e.date))+'</td><td>'+esc(wk?e.product+' '+nm(e.qty)+' × '+nm(e.rate):['Paid',e.note].filter(Boolean).join(' · '))+'</td><td>'+(wk?nm(e.amount):'')+'</td><td class="gin">'+(wk?'':nm(e.amount))+'</td><td>'+(e.balance<0?'−':'')+nm(e.balance)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="mute" style="text-align:center;padding:16px">No entries in these dates.</td></tr>')+
-    '</tbody></table></div><div class="tsum" style="margin-top:10px">'+(st.opening?'<div><span>Balance before</span><b>'+rs2(st.opening)+'</b></div>':'')+'<div><span>Work done</span><b>+ '+rs2(st.earned)+'</b></div><div><span>Paid</span><b class="gin">− '+rs2(st.paid)+'</b></div><div class="big"><span>'+wTxt(st.closing)+'</span><b>'+rs2(Math.abs(st.closing))+'</b></div></div>';
+    '</tbody></table></div>'+(st.jali&&(st.jali.before||st.jali.given||st.jali.back||st.jali.used)?'<p class="sm" style="margin:10px 0 0"><b>Jali</b> · '+[st.jali.before?'before '+nm(st.jali.before)+' kg':'','given '+nm(st.jali.given)+' kg','back '+nm(st.jali.back)+' kg',st.jali.used?'used '+nm(st.jali.used)+' kg':'','with them now <b>'+nm(st.jali.now)+' kg</b>'].filter(Boolean).join(', ')+'</p>':'')+'<div class="tsum" style="margin-top:10px">'+(st.opening?'<div><span>Balance before</span><b>'+rs2(st.opening)+'</b></div>':'')+'<div><span>Work done</span><b>+ '+rs2(st.earned)+'</b></div><div><span>Paid</span><b class="gin">− '+rs2(st.paid)+'</b></div><div class="big"><span>'+wTxt(st.closing)+'</span><b>'+rs2(Math.abs(st.closing))+'</b></div></div>';
    $('lsB').innerHTML=h;
-   TXT=D.settings.name+'\nLabour statement · '+w.name+'\n'+fd(st.from)+' – '+fd(st.to)+'\n\n'+st.rows.map(function(e){return fds(e.date)+'  '+(e.type==='work'?e.product+' '+nm(e.qty)+' pcs × '+nm(e.rate)+' = '+rs(e.amount):'Paid '+rs(e.amount))}).join('\n')+'\n\nWork done: '+rs2(st.earned)+' · Paid: '+rs2(st.paid)+'\n'+wTxt(st.closing)+': '+rs2(Math.abs(st.closing))},function(er){$('lsB').innerHTML='<p class="rout sm">'+esc(msg(er))+'</p>'})}
+   TXT=D.settings.name+'\nLabour statement · '+w.name+'\n'+fd(st.from)+' – '+fd(st.to)+'\n\n'+st.rows.map(function(e){return fds(e.date)+'  '+(e.type==='work'?e.product+' '+nm(e.qty)+' pcs × '+nm(e.rate)+' = '+rs(e.amount):'Paid '+rs(e.amount))}).join('\n')+'\n\nWork done: '+rs2(st.earned)+' · Paid: '+rs2(st.paid)+'\n'+wTxt(st.closing)+': '+rs2(Math.abs(st.closing))+(st.jali&&(st.jali.given||st.jali.back||st.jali.before)?'\nJali with them: '+nm(st.jali.now)+' kg':'')},function(er){$('lsB').innerHTML='<p class="rout sm">'+esc(msg(er))+'</p>'})}
  $('lsP').onchange=function(){var v=this.value;if(P[v]){g('sf').value=P[v][0];g('stt').value=P[v][1];load()}};
  [g('sf'),g('stt')].forEach(function(i){i.addEventListener('change',function(){$('lsP').value='cu';load()})});
  $('lsPdf').onclick=function(){if(!F||!T||F>T){toast('Choose the dates first.','err');return}openPdf(this,call('labourStatementPdf',w.id,F,T))};

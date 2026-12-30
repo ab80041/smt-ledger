@@ -35,6 +35,7 @@ const SHEETS = {
   Workers: ['id', 'name', 'phone', 'note', 'active', 'createdAt'],
   Rates: ['product', 'rate', 'active'],
   Labour: ['id', 'date', 'workerId', 'type', 'product', 'qty', 'rate', 'amount', 'method', 'note', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'grp'],
+  Deleted: ['id', 'deletedAt', 'user', 'what', 'sheet', 'summary', 'data', 'restoredAt'],   // a copy of every deleted entry, so it can be seen and restored
   Sync: ['opId', 'at', 'fn', 'device', 'result']   // changes received from the phone app (so a change is never applied twice)
 };
 const DEFAULTS = {
@@ -222,7 +223,7 @@ function getData() {
   const k = khataData_();
   const l = labourData_();
   return { settings: settings_(), people: k.people, khata: k.khata, cash: cashBook_(k.khata, k.people), categories: categories_(), today: today_(),
-    workers: l.workers, labour: l.labour, rates: l.rates };
+    workers: l.workers, labour: l.labour, rates: l.rates, deleted: deletedList_() };
 }
 
 /* ---------------- Khata ---------------- */
@@ -361,9 +362,11 @@ function deleteKhata(id) {
     const all = khataRows_(), x = all.find(function (r) { return r.id === String(id); });
     if (!x) throw new Error('Entry not found. Please reload.');
     const rows = x.grp ? all.filter(function (r) { return r.grp === x.grp; }) : [x];   // a split payment goes as a whole
+    const p = people_().find(function (q) { return q.id === x.personId; }), tot = rows.reduce(function (a, r) { return a + (r.fx > 0 ? r.fx : r.amount); }, 0);
+    binPut_('Khata', 'Khata', rows, [p ? p.name : 'Khata', (x.type === 'gave' ? 'Given ' : 'Paid back ') + rs2_(tot, x.grp ? x.fxIn || 'RMB' : x.fx > 0 ? x.fxIn || 'RMB' : x.currency), x.grp ? 'split payment' : '', date_(x.date)].filter(Boolean).join(' · '));
     if (x.proofUrl) trashFile_(x.proofUrl);
     rows.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Khata').deleteRow(r); });
-    return khataPart_();
+    return khataPart_({ deleted: deletedList_() });
   });
 }
 
@@ -482,7 +485,7 @@ function cashBook_(khata, people) {
   });
   return out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at; });
 }
-function cashPart_() { const k = khataData_(); return part_({ cash: cashBook_(k.khata, k.people) }); }
+function cashPart_(extra) { const k = khataData_(); return part_(Object.assign({ cash: cashBook_(k.khata, k.people) }, extra || {})); }
 
 function saveCash(e) {
   return withLock_(function () {
@@ -512,9 +515,10 @@ function deleteCash(id) {
   return withLock_(function () {
     const c = cashRows_().find(function (x) { return x.id === String(id); });
     if (!c) throw new Error('Entry not found. Please reload.');
+    binPut_('Cash book', 'Cash', [c], [(c.type === 'in' ? 'Received ' : 'Spent ') + rs2_(c.amount, c.currency), c.party || c.category, date_(c.date)].filter(Boolean).join(' · '));
     if (c.receiptUrl) trashFile_(c.receiptUrl);
     sheet_('Cash').deleteRow(c._row);
-    return cashPart_();
+    return cashPart_({ deleted: deletedList_() });
   });
 }
 /** Saves a screenshot or receipt photo sent from the phone (already shrunk there) and gives its Drive link.
@@ -530,6 +534,78 @@ function proof_(e, oldUrl, folder, name) {
   }
   if (e.removeProof && oldUrl) { trashFile_(oldUrl); return ''; }
   return oldUrl || '';
+}
+/* ---------------- Daily backup: a full copy of this sheet every night, the newest 15 kept ---------------- */
+const BACKUP_KEEP_ = 15, BACKUP_FOLDER_ = 'SMT Ledger backups';
+/** Run this once from the Apps Script editor (choose it in the list at the top, press Run, allow access).
+ *  It makes the first backup now and then one every night at about 2 am. */
+function turnOnDailyBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyBackup') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(2).create();
+  PropertiesService.getScriptProperties().setProperty('backupOn', 'yes');
+  return dailyBackup();
+}
+/** Stops the nightly backup (the copies already made stay in Drive). */
+function turnOffDailyBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyBackup') ScriptApp.deleteTrigger(t); });
+  PropertiesService.getScriptProperties().setProperty('backupOn', 'no');
+  return backupStatus();
+}
+/** Makes one copy now and moves copies older than the newest 15 to the Drive bin. */
+function dailyBackup() {
+  const ss = ss_(), folder = folder_(BACKUP_FOLDER_), tz = tz_();
+  const name = 'SMT Ledger backup ' + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH-mm');
+  DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  const files = [], it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (String(f.getName()).indexOf('SMT Ledger backup ') === 0 && !f.isTrashed()) files.push(f); }
+  files.sort(function (a, b) { return b.getDateCreated().getTime() - a.getDateCreated().getTime(); });
+  files.slice(BACKUP_KEEP_).forEach(function (f) { f.setTrashed(true); });
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('backupLast', String(Date.now())); props.setProperty('backupCount', String(Math.min(files.length, BACKUP_KEEP_)));
+  props.setProperty('backupFolder', folder.getUrl());
+  return backupStatus();
+}
+function backupNow() { return dailyBackup(); }
+function backupStatus() {
+  const p = PropertiesService.getScriptProperties();
+  return { on: p.getProperty('backupOn') === 'yes', last: +p.getProperty('backupLast') || 0, count: +p.getProperty('backupCount') || 0, folderUrl: p.getProperty('backupFolder') || '', keep: BACKUP_KEEP_ };
+}
+
+/* ---------------- Deleted entries: a copy is kept before anything is deleted, so it can be seen and put back ---------------- */
+function binPut_(what, sheet, rows, summary) {
+  const raw = {}; read_(sheet).forEach(function (r) { raw[r._row] = r; });   // the rows exactly as they are in the sheet
+  const data = rows.map(function (r) { const o = Object.assign({}, raw[r._row]); delete o._row; Object.keys(o).forEach(function (k) { if (o[k] instanceof Date) o[k] = o[k].toISOString(); }); return o; });
+  appendRows_('Deleted', [['D' + nid_().toUpperCase(), now_(), user_(), what, sheet, summary, JSON.stringify(data), '']]);
+}
+function deletedList_() {
+  return read_('Deleted').map(function (r, i) {
+    return { id: String(r.id), at: at_(r.deletedAt), user: String(r.user || ''), what: String(r.what || ''), summary: String(r.summary || ''), restored: at_(r.restoredAt), i: i };
+  }).sort(function (a, b) { return b.at - a.at || b.i - a.i; }).slice(0, 300).map(function (r) { delete r.i; return r; });
+}
+/** Puts a deleted entry back as it was (same ids). Its screenshot or receipt comes back from the Drive bin if it is still there. */
+function restoreDeleted(id) {
+  return withLock_(function () {
+    const d = read_('Deleted').find(function (r) { return String(r.id) === String(id); });
+    if (!d) throw new Error('Not found. Please reload.');
+    if (at_(d.restoredAt)) throw new Error('This entry was already restored.');
+    const name = String(d.sheet), head = SHEETS[name], rows = JSON.parse(String(d.data) || '[]');
+    if (!head || !rows.length) throw new Error('This entry cannot be restored.');
+    const have = {}; read_(name).forEach(function (r) { have[String(r.id)] = 1; });
+    if (rows.some(function (r) { return have[String(r.id)]; })) throw new Error('This entry is already in the app.');
+    if (name === 'Khata' && !people_().some(function (p) { return p.id === String(rows[0].personId); })) throw new Error('The person of this entry was deleted. Add them again first.');
+    if (name === 'Labour' && !workers_().some(function (w) { return w.id === String(rows[0].workerId); })) throw new Error('The family of this entry was deleted. Add them again first.');
+    appendRows_(name, rows.map(function (r) {
+      return head.map(function (k) {
+        const v = r[k] == null ? '' : r[k];
+        if (k === 'date' || k === 'phone' || k === 'ref') return txt_(String(v).replace(/^'/, ''));
+        if ((k === 'createdAt' || k === 'updatedAt') && v && typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) return new Date(v);
+        return v;
+      });
+    }));
+    rows.forEach(function (r) { [r.proofUrl, r.receiptUrl].forEach(function (u) { if (u) { try { const m = String(u).match(/[-\w]{25,}/); if (m) DriveApp.getFileById(m[0]).setTrashed(false); } catch (e) { /* gone for good */ } } }); });
+    setCell_('Deleted', d._row, 'restoredAt', now_());
+    const out = getData(); out.restoredSheet = name; return out;
+  });
 }
 function trashFile_(url) {
   try { const m = String(url).match(/[-\w]{25,}/); if (m) DriveApp.getFileById(m[0]).setTrashed(true); } catch (err) { /* already gone */ }
@@ -910,7 +986,7 @@ function duesPdf() {
  * fresh copy of every sheet, which also brings in what other phones added.
  * Deploy as a web app (Execute as: Me, Who has access: Anyone) and give the phone the link and the key from Settings. */
 const API_WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
-  'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour'];
+  'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted'];
 const API_ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
 
 function apiKey_() {
@@ -1003,22 +1079,28 @@ function rates_() {
 }
 function labourRows_() {
   return read_('Labour').map(function (e) {
-    return { _row: e._row, id: String(e.id), date: String(e.date), workerId: String(e.workerId), type: String(e.type) === 'pay' ? 'pay' : 'work',
+    return { _row: e._row, id: String(e.id), date: String(e.date), workerId: String(e.workerId), type: JALI_T_[String(e.type)] || (String(e.type) === 'pay' ? 'pay' : 'work'),
       product: String(e.product || ''), qty: num_(e.qty), rate: num_(e.rate), amount: num_(e.amount), method: String(e.method || ''), note: String(e.note || ''),
       inCash: String(e.inCash) === 'yes', user: String(e.user || ''), at: at_(e.createdAt), ref: String(e.ref || ''), grp: String(e.grp || '') };
   });
 }
+/* Jali (raw material) given to a family, in kg: 'jali' = given, 'jback' = brought back, 'jused' = the rest cleared as used, to start the next making. */
+const JALI_T_ = { jali: 'jali', jback: 'jback', jused: 'jused' };
+function isJali_(e) { return !!JALI_T_[e.type]; }
+function kg_(n) { return n_(n).replace(/(\.\d)0$/, '$1'); }   // 25.5, not 25.50
+function jaliKg_(e) { return e.type === 'jali' ? e.qty : -e.qty; }
 function labourData_() {
   const workers = workers_(), rows = labourRows_(), by = {};
-  workers.forEach(function (w) { w.earned = 0; w.paid = 0; w.pieces = 0; w.count = 0; w.last = ''; by[w.id] = w; delete w._row; });
+  workers.forEach(function (w) { w.earned = 0; w.paid = 0; w.pieces = 0; w.count = 0; w.last = ''; w.jali = 0; w.jaliGiven = 0; by[w.id] = w; delete w._row; });
   rows.forEach(function (e) {
     const w = by[e.workerId];
     delete e._row;
     if (!w) return;
-    if (e.type === 'work') { w.earned += e.amount; w.pieces += e.qty; } else w.paid += e.amount;
+    if (isJali_(e)) { w.jali += jaliKg_(e); if (e.type === 'jali') w.jaliGiven += e.qty; }
+    else if (e.type === 'work') { w.earned += e.amount; w.pieces += e.qty; } else w.paid += e.amount;
     w.count++; if (e.date > w.last) w.last = e.date;
   });
-  workers.forEach(function (w) { w.earned = r2_(w.earned); w.paid = r2_(w.paid); w.balance = r2_(w.earned - w.paid); });
+  workers.forEach(function (w) { w.earned = r2_(w.earned); w.paid = r2_(w.paid); w.balance = r2_(w.earned - w.paid); w.jali = r2_(w.jali); w.jaliGiven = r2_(w.jaliGiven); });
   rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at; });
   return { workers: workers, labour: rows, rates: rates_() };
 }
@@ -1108,21 +1190,53 @@ function saveLabourPay(e) {
     return labourPart_();
   });
 }
+/** Jali given or brought back, in kg: { grp (when editing), workerId, date, type: 'jali' | 'jback', kg, note, clearRest }.
+ *  clearRest (with 'jback'): whatever is still with them after this is written off as used, so their jali starts again from 0. */
+function saveJali(e) {
+  return withLock_(function () {
+    const w = worker_(e.workerId), date = ymd_(e.date) || today_(), type = e.type === 'jback' ? 'jback' : 'jali', kg = r2_(e.kg);
+    const all = labourRows_(), old = e.grp ? all.filter(function (x) { return x.grp === String(e.grp) && isJali_(x); }) : [];
+    if (e.grp && !old.length) throw new Error('Entry not found. Please reload.');
+    if (!(kg > 0) && !(type === 'jback' && e.clearRest)) throw new Error('Enter the kg.');
+    const left = r2_(all.filter(function (x) { return x.workerId === w.id && isJali_(x) && old.indexOf(x) < 0; }).reduce(function (a, x) { return a + jaliKg_(x); }, 0));
+    if (type === 'jback' && kg > left + 0.001) throw new Error('They only have ' + kg_(left) + ' kg of jali. Check the kg.');
+    const grp = old.length ? old[0].grp : 'J' + nid_().toUpperCase();
+    const user = old.length ? old[0].user : user_(), at = old.length && old[0].at ? new Date(old[0].at) : new Date();
+    const row = function (t, q, i) { return ['L' + nid_().toUpperCase() + i, txt_(date), w.id, t, 'Jali', q, '', 0, '', str_(e.note), '', user, at, old.length ? new Date() : '', '', grp]; };
+    const rows = [];
+    if (kg > 0) rows.push(row(type, kg, 0));
+    const rest = r2_(left - (type === 'jback' ? kg : -kg));
+    if (type === 'jback' && e.clearRest && rest > 0) rows.push(row('jused', rest, 1));
+    if (!rows.length) throw new Error('Nothing to save: they have no jali left.');
+    old.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Labour').deleteRow(r); });
+    appendRows_('Labour', rows);
+    return labourPart_({ savedGroup: grp });
+  });
+}
 /** Deletes a payment, or a whole delivery (all its products). */
 function deleteLabour(id) {
   return withLock_(function () {
     const all = labourRows_(), x = all.find(function (r) { return r.id === String(id); });
     if (!x) throw new Error('Entry not found. Please reload.');
     const rows = x.grp ? all.filter(function (r) { return r.grp === x.grp; }) : [x];
+    const w = workers_().find(function (q) { return q.id === x.workerId; }), sum = function (f) { return r2_(rows.reduce(function (a, r) { return a + f(r); }, 0)); };
+    const what = isJali_(x) ? rows.map(function (r) { return (r.type === 'jali' ? 'Jali given ' : r.type === 'jback' ? 'Jali back ' : 'Jali used ') + kg_(r.qty) + ' kg'; }).join(', ')
+      : x.type === 'pay' ? 'Paid ' + rs2_(x.amount, 'PKR') : 'Pieces received ' + n_(sum(function (r) { return r.qty; })) + ' pcs · ' + rs2_(sum(function (r) { return r.amount; }), 'PKR');
+    binPut_('Labour', 'Labour', rows, [w ? w.name : 'Labour', what, date_(x.date)].join(' · '));
     rows.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Labour').deleteRow(r); });
-    return labourPart_();
+    return labourPart_({ deleted: deletedList_() });
   });
 }
 /** A family's statement for a period: oldest first with the running balance (what we owe them). */
 function labourStatement(id, from, to) {
   const w = worker_(id), d = period_(from, to, true);
-  const rows = labourRows_().filter(function (e) { return e.workerId === w.id; }).sort(byDate_);
-  if (!ymd_(from)) d.from = rows.length ? rows[0].date : d.to;
+  const mine = labourRows_().filter(function (e) { return e.workerId === w.id; }).sort(byDate_);
+  const rows = mine.filter(function (e) { return !isJali_(e); });
+  if (!ymd_(from)) d.from = mine.length ? mine[0].date : d.to;
+  const jali = { before: 0, given: 0, back: 0, used: 0 };
+  mine.forEach(function (e) { if (!isJali_(e) || e.date > d.to) return; if (e.date < d.from) jali.before += jaliKg_(e); else jali[e.type === 'jali' ? 'given' : e.type === 'jback' ? 'back' : 'used'] += e.qty; });
+  Object.keys(jali).forEach(function (k) { jali[k] = r2_(jali[k]); }); jali.now = r2_(jali.before + jali.given - jali.back - jali.used);
+  jali.rows = mine.filter(function (e) { return isJali_(e) && e.date >= d.from && e.date <= d.to; }).map(function (e) { delete e._row; return e; });
   let opening = 0, bal = 0, earned = 0, paid = 0, pieces = 0;
   const inRange = [];
   rows.forEach(function (e) {
@@ -1134,7 +1248,7 @@ function labourStatement(id, from, to) {
     delete e._row; e.balance = r2_(bal); inRange.push(e);
   });
   delete w._row;
-  return { worker: w, from: d.from, to: d.to, opening: r2_(opening), rows: inRange, earned: r2_(earned), paid: r2_(paid), pieces: r2_(pieces), closing: r2_(opening + earned - paid) };
+  return { worker: w, from: d.from, to: d.to, opening: r2_(opening), rows: inRange, earned: r2_(earned), paid: r2_(paid), pieces: r2_(pieces), closing: r2_(opening + earned - paid), jali: jali };
 }
 /** PDF of a family's statement, in the same ledger style as the khata statement. */
 function labourStatementPdf(id, from, to) {
@@ -1145,7 +1259,7 @@ function labourStatementPdf(id, from, to) {
         lab: e.type === 'work' ? e.product + ' · ' + n_(e.qty) + ' pcs × ' + n_(e.rate) + (e.note ? ' · ' + e.note : '') : ['Paid', e.method && e.method !== 'Cash' ? e.method : '', e.note, e.ref ? 'Ref ' + e.ref : ''].filter(Boolean).join(' · ') };
     }) };
   const no = 'LS-' + w.id.slice(-4) + '-' + st.to.replace(/-/g, '');
-  const html = stDoc_(s, { name: w.name, phone: w.phone }, [sec], st.from, st.to, no, { labour: true, note: 'Pieces received in this period: ' + n_(st.pieces) });
+  const html = stDoc_(s, { name: w.name, phone: w.phone }, [sec], st.from, st.to, no, { labour: true, note: 'Pieces received in this period: ' + n_(st.pieces) + (st.jali.before || st.jali.given || st.jali.back || st.jali.used ? '   |   Jali: ' + [st.jali.before ? 'before ' + kg_(st.jali.before) + ' kg' : '', 'given ' + kg_(st.jali.given) + ' kg', 'back ' + kg_(st.jali.back) + ' kg', st.jali.used ? 'used ' + kg_(st.jali.used) + ' kg' : '', 'with them now ' + kg_(st.jali.now) + ' kg'].filter(Boolean).join(', ') : '') });
   return pdf_(html, 'Labour statement - ' + w.name + ' - ' + date_(st.from) + ' to ' + date_(st.to), 'Ledger labour statements');
 }
 

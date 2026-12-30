@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
-    'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour'];
+    'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted'];
   var ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
   var DB = 'smt-ledger', ST = 'kv';
   var conf = null, outbox = [], errors = [], last = 0, syncing = null, readyRes, ready = new Promise(function (r) { readyRes = r; });
@@ -172,4 +172,110 @@
     };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* ---------------- App lock: a PIN (and Face ID / Touch ID where the phone has it) each time the app is opened ----------------
+   Kept only on this phone (localStorage). The PIN is stored as a SHA-256 hash, never as the number itself. */
+(function () {
+  var KEY = 'smtLock', AFTER = 60 * 1000;   // locks again after one minute in the background
+  function cfg() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function saveCfg(c) { try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
+  function hex(buf) { return [].map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+  function unb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function hash(pin, salt) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)).then(hex); }
+  function bioOk() { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }) : Promise.resolve(false); }
+  function bioCheck(c) {
+    return navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64(c.cred), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+  }
+  var st = document.createElement('style');
+  st.textContent = 'html.smt-locked body>*:not(#smtLock){visibility:hidden}' +
+    '#smtLock{position:fixed;inset:0;z-index:99999;background:var(--bg,#f5f5f7);color:var(--ink,#000);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));font-family:-apple-system,system-ui,sans-serif}' +
+    '#smtLock .lk{width:100%;max-width:320px;display:grid;gap:18px;justify-items:center;text-align:center}' +
+    '#smtLock .mk{width:56px;height:56px;border-radius:16px;background:var(--ink,#000);color:var(--card,#fff);display:grid;place-items:center;font:800 26px/1 -apple-system,system-ui}' +
+    '#smtLock h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}#smtLock p{margin:0;font-size:14px;color:var(--mute,#6e6e73);min-height:20px}#smtLock p.bad{color:var(--bad,#c4261d)}' +
+    '#smtLock .dots{display:flex;gap:14px}#smtLock .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink,#000)}#smtLock .dots i.f{background:var(--ink,#000)}' +
+    '#smtLock .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}#smtLock .pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--card,#fff);color:var(--ink,#000);font:500 28px/1 -apple-system,system-ui;cursor:pointer}' +
+    '#smtLock .pad button:active{background:var(--soft,#e8e8ed)}#smtLock .pad .t{background:none;font-size:15px;font-weight:600}#smtLock .pad button:focus-visible,#smtLock .lb:focus-visible{outline:3px solid var(--ink,#000);outline-offset:2px}' +
+    '#smtLock .lb{border:0;background:none;color:var(--ink,#000);font:600 15px -apple-system,system-ui;min-height:44px;padding:0 12px;cursor:pointer}#smtLock .bio{background:var(--ink,#000);color:var(--card,#fff);border-radius:999px;padding:0 22px}' +
+    '@keyframes smtShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}#smtLock .dots.sh{animation:smtShake .3s}' +
+    '@media (prefers-reduced-motion:reduce){#smtLock .dots.sh{animation:none}}';
+  document.head.appendChild(st);
+  var locked = false, hiddenAt = 0, box = null, fails = 0, waitUntil = 0;
+  function lock() {
+    var c = cfg(); if (!c || locked) return;
+    locked = true; document.documentElement.classList.add('smt-locked');
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  }
+  function unlock() { locked = false; fails = 0; document.documentElement.classList.remove('smt-locked'); if (box) { box.remove(); box = null; } }
+  function show() {
+    var c = cfg(); if (!c || box) return; var pin = '';
+    box = document.createElement('div'); box.id = 'smtLock'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'SMT Ledger is locked');
+    box.innerHTML = '<div class="lk"><div class="mk">S</div><h2>Enter your PIN</h2><div class="dots" aria-hidden="true"></div><p id="lkM" aria-live="polite"></p>' +
+      '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-k="' + n + '">' + n + '</button>'; }).join('') +
+      '<button type="button" class="t" data-k="bio" id="lkB" hidden aria-label="Use Face ID">Face ID</button><button type="button" data-k="0">0</button><button type="button" class="t" data-k="del" aria-label="Delete last digit">Delete</button></div>' +
+      '<button type="button" class="lb" id="lkF">Forgot PIN?</button></div>';
+    document.body.appendChild(box);
+    var dots = box.querySelector('.dots'), m = box.querySelector('#lkM');
+    function draw() { dots.innerHTML = Array.from({ length: c.len || 4 }, function (x, i) { return '<i class="' + (i < pin.length ? 'f' : '') + '"></i>'; }).join(''); }
+    function bio(auto) { bioCheck(c).then(function () { unlock(); }, function () { m.className = ''; m.textContent = auto ? 'Tap Face ID, or enter your PIN.' : 'Face ID did not work. Enter your PIN.'; }); }
+    if (c.cred) { var b = box.querySelector('#lkB'); b.hidden = false; bioOk().then(function (ok) { b.hidden = !ok; }); }
+    function key(k) {
+      if (k === 'bio') return bio();
+      if (Date.now() < waitUntil) { m.className = 'bad'; m.textContent = 'Too many wrong tries. Wait ' + Math.ceil((waitUntil - Date.now()) / 1000) + ' seconds.'; return; }
+      if (k === 'del') { pin = pin.slice(0, -1); draw(); return; }
+      if (pin.length >= (c.len || 4)) return;
+      pin += k; draw();
+      if (pin.length === (c.len || 4)) hash(pin, c.salt).then(function (h) {
+        if (h === c.pin) return unlock();
+        fails++; pin = ''; dots.classList.remove('sh'); void dots.offsetWidth; dots.classList.add('sh'); draw();
+        m.className = 'bad'; m.textContent = fails >= 5 ? 'Too many wrong tries. Wait 30 seconds.' : 'Wrong PIN. Try again.';
+        if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; }
+      });
+    }
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); });
+    document.addEventListener('keydown', function kd(e) { if (!box) { document.removeEventListener('keydown', kd); return; } if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); });
+    box.querySelector('#lkF').onclick = function () {
+      var P = window.__PHONE, w = P ? P.waiting() : 0;
+      m.className = '';
+      if (box.querySelector('#lkF').dataset.sure) {
+        m.textContent = 'Sending changes…';
+        (P ? P.syncNow().catch(function () {}) : Promise.resolve()).then(function () {
+          if (P && P.waiting()) { m.className = 'bad'; m.textContent = 'Connect to the internet first: ' + P.waiting() + ' change(s) on this phone are not sent yet.'; return; }
+          saveCfg(null); if (P) P.disconnect(); else location.reload();
+        });
+        return;
+      }
+      box.querySelector('#lkF').dataset.sure = '1'; box.querySelector('#lkF').textContent = 'Yes, disconnect this phone';
+      m.textContent = 'Without the PIN, the only way in is to disconnect this phone and connect it again with the web app link and key.' + (w ? ' Your ' + w + ' unsent change(s) are sent first.' : '');
+    };
+    draw();
+    if (c.cred) bioOk().then(function (ok) { if (ok && !document.hidden) bio(true); });   // try Face ID at once; the button is there if the phone needs a tap
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > AFTER) lock();
+  });
+  window.addEventListener('pagehide', function () { hiddenAt = Date.now(); });
+  if (cfg()) lock();   // straight away, before anything shows
+
+  /* for Settings */
+  window.__LOCK = {
+    status: function () { var c = cfg(); return bioOk().then(function (ok) { return { on: !!c, faceId: !!(c && c.cred), canFaceId: !!ok }; }); },
+    setPin: function (pin) {
+      if (!/^\d{4}$/.test(pin)) return Promise.reject(new Error('The PIN must be 4 digits.'));
+      var c = cfg() || {}, salt = hex(rnd(16));
+      return hash(pin, salt).then(function (h) { c.pin = h; c.salt = salt; c.len = 4; saveCfg(c); return true; });
+    },
+    check: function (pin) { var c = cfg(); if (!c) return Promise.resolve(true); return hash(pin, c.salt).then(function (h) { return h === c.pin; }); },
+    faceIdOn: function () {
+      var c = cfg(); if (!c) return Promise.reject(new Error('Set a PIN first.'));
+      return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'SMT Ledger' }, user: { id: rnd(16), name: 'smt-ledger', displayName: 'SMT Ledger' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } })
+        .then(function (cr) { c.cred = b64(cr.rawId); saveCfg(c); return true; });
+    },
+    faceIdOff: function () { var c = cfg(); if (c) { delete c.cred; saveCfg(c); } },
+    off: function () { saveCfg(null); },
+    lockNow: function () { lock(); }
+  };
 })();

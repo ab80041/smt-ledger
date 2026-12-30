@@ -31,6 +31,7 @@
   G.Session = { getActiveUser: () => ({ getEmail: () => 'owner@example.com' }) };
   const folders = {};
   function Folder(n) { this.n = n; this.files = []; }
+  Folder.prototype.getUrl = function () { return 'https://drive.google.com/drive/folders/F' + this.n.replace(/\W/g, ''); };
   Folder.prototype.createFile = function (b) { const id = '1' + Array.from({ length: 32 }, () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123456789_-'[Math.floor(Math.random() * 48)]).join(''); return { getUrl: () => 'https://drive.google.com/file/d/' + id + '/view?usp=drivesdk&name=' + encodeURIComponent(b.name) }; };
   Folder.prototype.getFiles = function () { const a = this.files.filter(f => !f.trashed); let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
   G.__folders = folders;
@@ -38,7 +39,7 @@
   G.DriveApp = {
     getFoldersByName: n => ({ hasNext: () => !!folders[n], next: () => folders[n] }),
     createFolder: n => (folders[n] = new Folder(n)),
-    getFileById: (id) => ({ setTrashed(v) { (G.__trashed = G.__trashed || []).push(id); }, makeCopy(name, f) { const d = new Date(t0 += 1000); f.files.push({ name, trashed: false, getDateCreated: () => d, setTrashed(v) { this.trashed = v; } }); } })
+    getFileById: (id) => ({ setTrashed(v) { (G.__trashed = G.__trashed || []).push(id); }, makeCopy(name, f) { const d = new Date(t0 += 1000); f.files.push({ name, trashed: false, getName() { return this.name; }, isTrashed() { return this.trashed; }, getDateCreated: () => d, setTrashed(v) { this.trashed = v; } }); } })
   };
   G.__triggers = [];
   G.ScriptApp = {
