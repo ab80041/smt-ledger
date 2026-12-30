@@ -28,13 +28,15 @@
 
 const SHEETS = {
   People: ['id', 'name', 'phone', 'note', 'active', 'createdAt', 'currency'],
-  Khata: ['id', 'date', 'personId', 'type', 'amount', 'note', 'method', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'proofUrl', 'fxAmount', 'fxRate', 'currency', 'kind', 'fxIn', 'grp'],
-  Cash: ['id', 'date', 'type', 'category', 'party', 'amount', 'method', 'note', 'receiptUrl', 'user', 'createdAt', 'updatedAt', 'ref', 'currency'],
+  Khata: ['id', 'date', 'personId', 'type', 'amount', 'note', 'method', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'proofUrl', 'fxAmount', 'fxRate', 'currency', 'kind', 'fxIn', 'grp', 'account'],
+  Cash: ['id', 'date', 'type', 'category', 'party', 'amount', 'method', 'note', 'receiptUrl', 'user', 'createdAt', 'updatedAt', 'ref', 'currency', 'account'],
+  Accounts: ['id', 'name', 'kind', 'device', 'opening', 'active', 'createdAt', 'note'],   // bank accounts and staff petty cash, in rupees
+  Moves: ['id', 'date', 'from', 'to', 'amount', 'note', 'ref', 'user', 'createdAt', 'updatedAt'],   // money moved between cash in hand, accounts and petty cash
   Categories: ['name', 'active'],
   Settings: ['key', 'value'],
   Workers: ['id', 'name', 'phone', 'note', 'active', 'createdAt'],
   Rates: ['product', 'rate', 'active'],
-  Labour: ['id', 'date', 'workerId', 'type', 'product', 'qty', 'rate', 'amount', 'method', 'note', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'grp'],
+  Labour: ['id', 'date', 'workerId', 'type', 'product', 'qty', 'rate', 'amount', 'method', 'note', 'inCash', 'user', 'createdAt', 'updatedAt', 'ref', 'grp', 'account'],
   Deleted: ['id', 'deletedAt', 'user', 'what', 'sheet', 'summary', 'data', 'restoredAt'],   // a copy of every deleted entry, so it can be seen and restored
   Sync: ['opId', 'at', 'fn', 'device', 'result']   // changes received from the phone app (so a change is never applied twice)
 };
@@ -222,7 +224,8 @@ function getData() {
   ensureSetup_();
   const k = khataData_();
   const l = labourData_();
-  return { settings: settings_(), people: k.people, khata: k.khata, cash: cashBook_(k.khata, k.people), categories: categories_(), today: today_(),
+  const all = moneyLines_(k.khata, k.people), ac = accountsData_(all);
+  return { settings: settings_(), people: k.people, khata: k.khata, cash: all.filter(function (c) { return !c.account; }), accounts: ac.accounts, money: ac.money, categories: categories_(), today: today_(),
     workers: l.workers, labour: l.labour, rates: l.rates, deleted: deletedList_() };
 }
 
@@ -248,7 +251,7 @@ function khataRows_() {
       currency: e.currency ? cur_(e.currency) : (pc[String(e.personId)] || 'PKR'),
       opening: String(e.kind) === 'opening' || (!e.kind && String(e.note) === 'Old balance'),
       fxIn: String(e.fxIn) === 'ALIPAY' ? 'ALIPAY' : 'RMB',   // where the RMB of a converted entry came from / went
-      grp: String(e.grp || '') };
+      grp: String(e.grp || ''), account: String(e.account || '') };
   });
 }
 /** "RMB 1,000 at 39.5" for entries paid in RMB, '' otherwise. */
@@ -282,7 +285,8 @@ function khataData_() {
 }
 function khataPart_(extra) {
   const k = khataData_();
-  return part_(Object.assign({ people: k.people, khata: k.khata, cash: cashBook_(k.khata, k.people) }, extra || {}));
+  const all = moneyLines_(k.khata, k.people), ac = accountsData_(all);
+  return part_(Object.assign({ people: k.people, khata: k.khata, cash: all.filter(function (c) { return !c.account; }), accounts: ac.accounts, money: ac.money }, extra || {}));
 }
 
 function savePerson(p) {
@@ -352,7 +356,7 @@ function saveKhata(e) {
     const id = old ? old.id : 'K' + nid_().toUpperCase();
     const url = proof_(e, old ? old.proofUrl : '', 'Ledger screenshots', 'Khata ' + date + ' ' + p.name + ' ' + rs_(amount, currency));
     const row = [id, txt_(date), p.id, type, amount, str_(e.note), str_(e.method) || (type === 'got' ? 'Cash' : ''), e.inCash ? 'yes' : '', old ? old.user : user_(),
-      old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), url, fx > 0 ? fx : '', fx > 0 ? rate : '', currency, old && old.opening ? 'opening' : '', fx > 0 ? fxIn : '', ''];
+      old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), url, fx > 0 ? fx : '', fx > 0 ? rate : '', currency, old && old.opening ? 'opening' : '', fx > 0 ? fxIn : '', '', e.inCash && currency === 'PKR' && !(fx > 0) ? acct_(e.account) : ''];
     if (old) setRow_('Khata', old._row, row); else appendRows_('Khata', [row]);
     return khataPart_({ savedKhata: row[0] });
   });
@@ -396,7 +400,7 @@ function saveKhataSplit(e) {
     const rows = parts.map(function (x, i) {
       const fx = x.C === 'PKR';
       return ['K' + nid_().toUpperCase() + i, txt_(date), p.id, type, fx ? r2_(x.v * rate) : x.v, str_(e.note), str_(e.method) || 'Cash', e.inCash ? 'yes' : '', user, at,
-        old.length ? new Date() : '', txt_(str_(e.ref)), url, fx ? x.v : '', fx ? rate : '', x.C, '', pay, grp];
+        old.length ? new Date() : '', txt_(str_(e.ref)), url, fx ? x.v : '', fx ? rate : '', x.C, '', pay, grp, ''];
     });
     old.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sheet_('Khata').deleteRow(r); });
     appendRows_('Khata', rows);
@@ -445,12 +449,14 @@ function saveCategories(list) {
 function cashRows_() {
   return read_('Cash').map(function (c) {
     return { _row: c._row, id: String(c.id), date: String(c.date), type: String(c.type) === 'in' ? 'in' : 'out', category: String(c.category || ''), party: String(c.party || ''),
-      amount: num_(c.amount), method: String(c.method || ''), note: String(c.note || ''), receiptUrl: String(c.receiptUrl || ''), user: String(c.user || ''), at: at_(c.createdAt), source: 'cash', ref: String(c.ref || ''), currency: cur_(c.currency) };
+      amount: num_(c.amount), method: String(c.method || ''), note: String(c.note || ''), receiptUrl: String(c.receiptUrl || ''), user: String(c.user || ''), at: at_(c.createdAt), source: 'cash', ref: String(c.ref || ''), currency: cur_(c.currency), account: String(c.account || '') };
   });
 }
 /** Cash book entries newest first: typed in the cash book, plus khata entries ticked "also in cash book"
  *  (read from the khata each time, so changing the khata entry changes the cash book too). */
-function cashBook_(khata, people) {
+function cashBook_(khata, people) { return moneyLines_(khata, people).filter(function (c) { return !c.account; }); }
+/** Every money line: cash in hand (account '') and each bank account / petty cash (account = its id). */
+function moneyLines_(khata, people) {
   const out = cashRows_().map(function (c) { delete c._row; return c; });
   const names = {}, curs = {};
   (people || []).forEach(function (p) { names[p.id] = p.name; curs[p.id] = p.currency; });
@@ -463,12 +469,12 @@ function cashBook_(khata, people) {
       if (g) { g.amount = r2_(g.amount + (e.fx > 0 ? e.fx : e.amount)); g.parts.push(part); return; }
       groups[e.grp] = { id: 'g:' + e.grp, date: e.date, type: e.type === 'got' ? 'in' : 'out', category: e.type === 'got' ? 'Khata payment' : 'Khata (given)',
         party: names[e.personId] || '', amount: e.fx > 0 ? e.fx : e.amount, method: e.method, note0: e.note, parts: [part], receiptUrl: e.proofUrl, user: e.user, at: e.at,
-        source: 'khata', ref: e.ref, personId: e.personId, currency: e.fxIn, grp: e.grp };
+        source: 'khata', ref: e.ref, personId: e.personId, currency: e.fxIn, grp: e.grp, account: '' };
       return;
     }
     out.push({ id: 'k:' + e.id, date: e.date, type: e.type === 'got' ? 'in' : 'out', category: e.type === 'got' ? 'Khata payment' : 'Khata (given)',
       party: names[e.personId] || '', amount: e.fx > 0 ? e.fx : e.amount, method: e.method, note: e.fx > 0 ? [e.note, rs2_(e.amount, 'PKR') + ' at ' + (+e.rate) + ' (taken off Rs balance)'].filter(Boolean).join(' · ') : e.note,
-      receiptUrl: e.proofUrl, user: e.user, at: e.at, source: 'khata', ref: e.ref, personId: e.personId, currency: e.fx > 0 ? e.fxIn : e.currency, fx: e.fx, rate: e.rate, fxIn: e.fxIn });
+      receiptUrl: e.proofUrl, user: e.user, at: e.at, source: 'khata', ref: e.ref, personId: e.personId, currency: e.fx > 0 ? e.fxIn : e.currency, fx: e.fx, rate: e.rate, fxIn: e.fxIn, account: e.account });
   });
   Object.keys(groups).forEach(function (k) {
     const g = groups[k];
@@ -481,11 +487,100 @@ function cashBook_(khata, people) {
   labourRows_().forEach(function (e) {
     if (e.type !== 'pay' || !e.inCash) return;
     out.push({ id: 'l:' + e.id, date: e.date, type: 'out', category: 'Labour (karigar)', party: wn[e.workerId] || '', amount: e.amount, method: e.method, note: e.note,
-      receiptUrl: '', user: e.user, at: e.at, source: 'labour', ref: e.ref, workerId: e.workerId, currency: 'PKR' });
+      receiptUrl: '', user: e.user, at: e.at, source: 'labour', ref: e.ref, workerId: e.workerId, currency: 'PKR', account: e.account });
+  });
+  // money moved between cash in hand, accounts and petty cash: one line out of the first, one line into the second
+  const an = {}; accounts_().forEach(function (a) { an[a.id] = a.name; });
+  const nameOf = function (id) { return id ? an[id] || 'Account' : 'Cash in hand'; };
+  movesRows_().forEach(function (m) {
+    const base = { date: m.date, amount: m.amount, method: 'Transfer', note: m.note, receiptUrl: '', user: m.user, at: m.at, source: 'move', ref: m.ref, currency: 'PKR', moveId: m.id, from: m.from, to: m.to };
+    out.push(Object.assign({}, base, { id: 'm:' + m.id, type: 'out', category: 'Moved', party: 'To ' + nameOf(m.to), account: m.from }));
+    out.push(Object.assign({}, base, { id: 'n:' + m.id, type: 'in', category: 'Moved', party: 'From ' + nameOf(m.from), account: m.to }));
   });
   return out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at; });
 }
-function cashPart_(extra) { const k = khataData_(); return part_(Object.assign({ cash: cashBook_(k.khata, k.people) }, extra || {})); }
+/* ---------------- Bank accounts and staff petty cash (rupees) ---------------- */
+function accounts_() {
+  return read_('Accounts').map(function (a) {
+    return { _row: a._row, id: String(a.id), name: String(a.name || ''), kind: String(a.kind) === 'staff' ? 'staff' : 'bank', device: String(a.device || ''),
+      opening: num_(a.opening), active: String(a.active) !== 'no', note: String(a.note || '') };
+  });
+}
+/** '' (cash in hand) or the id of an account that is still in use. */
+function acct_(id) {
+  id = String(id || ''); if (!id) return '';
+  const a = accounts_().find(function (x) { return x.id === id; });
+  if (!a) throw new Error('That account was not found. Please reload.');
+  if (!a.active) throw new Error(a.name + ' was removed. Choose another account.');
+  return a.id;
+}
+function movesRows_() {
+  return read_('Moves').map(function (m) {
+    return { _row: m._row, id: String(m.id), date: String(m.date), from: String(m.from || ''), to: String(m.to || ''), amount: num_(m.amount), note: String(m.note || ''),
+      ref: String(m.ref || ''), user: String(m.user || ''), at: at_(m.createdAt) };
+  });
+}
+/** Accounts with their balance (opening + money in − money out), and every account line newest first. */
+function accountsData_(lines) {
+  const list = accounts_(), by = {};
+  list.forEach(function (a) { a.balance = a.opening; a.inn = 0; a.out = 0; a.count = 0; a.last = ''; by[a.id] = a; delete a._row; });
+  const own = (lines || []).filter(function (l) { return l.account && by[l.account]; });
+  own.forEach(function (l) { const a = by[l.account]; a.count++; if (l.date > a.last) a.last = l.date; if (l.type === 'in') { a.inn += l.amount; a.balance += l.amount; } else { a.out += l.amount; a.balance -= l.amount; } });
+  list.forEach(function (a) { a.balance = r2_(a.balance); a.inn = r2_(a.inn); a.out = r2_(a.out); });
+  return { accounts: list, money: own };
+}
+function moneyPart_(extra) {
+  const k = khataData_(), all = moneyLines_(k.khata, k.people), a = accountsData_(all);
+  return part_(Object.assign({ cash: all.filter(function (c) { return !c.account; }), accounts: a.accounts, money: a.money }, extra || {}));
+}
+/** Adds or edits an account: { id, name, kind: 'bank' | 'staff', device (staff: the phone they use), opening, note }. */
+function saveAccount(e) {
+  return withLock_(function () {
+    const name = str_(e.name); if (!name) throw new Error('Enter the account name.');
+    const all = accounts_(), old = e.id ? all.find(function (a) { return a.id === String(e.id); }) : null;
+    if (e.id && !old) throw new Error('Account not found. Please reload.');
+    if (all.some(function (a) { return a.active && a.id !== (old && old.id) && a.name.toLowerCase() === name.toLowerCase(); })) throw new Error('There is already an account called ' + name + '.');
+    const kind = e.kind === 'staff' ? 'staff' : 'bank';
+    const row = [old ? old.id : 'A' + nid_().toUpperCase(), name, kind, kind === 'staff' ? str_(e.device) : '', r2_(e.opening) || 0, 'yes', old ? '' : new Date(), str_(e.note)];
+    if (old) { ['name', 'kind', 'device', 'opening', 'note'].forEach(function (k, i) { setCell_('Accounts', old._row, k, [row[1], row[2], row[3], row[4], row[7]][i]); }); } else appendRows_('Accounts', [row]);
+    return moneyPart_({ savedAccount: row[0] });
+  });
+}
+/** Removes an account. One with entries is kept hidden (its entries stay); restore = true brings it back. */
+function deleteAccount(id, restore) {
+  return withLock_(function () {
+    const a = accounts_().find(function (x) { return x.id === String(id); });
+    if (!a) throw new Error('Account not found. Please reload.');
+    if (restore) { setCell_('Accounts', a._row, 'active', 'yes'); return moneyPart_(); }
+    const k = khataData_(), used = moneyLines_(k.khata, k.people).some(function (l) { return l.account === a.id || l.from === a.id || l.to === a.id; });
+    if (used) setCell_('Accounts', a._row, 'active', 'no'); else sheet_('Accounts').deleteRow(a._row);
+    return moneyPart_({ removedAccount: used ? 'hidden' : 'deleted' });
+  });
+}
+/** Moves money: { id (editing), date, from, to, amount, note, ref }. '' = cash in hand. */
+function saveMove(e) {
+  return withLock_(function () {
+    const from = acct_(e.from), to = acct_(e.to), amount = r2_(e.amount);
+    if (from === to) throw new Error('Choose two different places to move the money between.');
+    if (!(amount > 0)) throw new Error('Enter the amount.');
+    const old = e.id ? movesRows_().find(function (m) { return m.id === String(e.id); }) : null;
+    if (e.id && !old) throw new Error('Entry not found. Please reload.');
+    const row = [old ? old.id : 'M' + nid_().toUpperCase(), txt_(ymd_(e.date) || today_()), from, to, amount, str_(e.note), txt_(str_(e.ref)), old ? old.user : user_(), old && old.at ? new Date(old.at) : new Date(), old ? new Date() : ''];
+    if (old) setRow_('Moves', old._row, row); else appendRows_('Moves', [row]);
+    return moneyPart_({ savedMove: row[0] });
+  });
+}
+function deleteMove(id) {
+  return withLock_(function () {
+    const m = movesRows_().find(function (x) { return x.id === String(id); });
+    if (!m) throw new Error('Entry not found. Please reload.');
+    const an = {}; accounts_().forEach(function (a) { an[a.id] = a.name; });
+    binPut_('Money moved', 'Moves', [m], ['Moved ' + rs2_(m.amount, 'PKR'), (an[m.from] || 'Cash in hand') + ' to ' + (an[m.to] || 'Cash in hand'), date_(m.date)].join(' · '));
+    sheet_('Moves').deleteRow(m._row);
+    return moneyPart_({ deleted: deletedList_() });
+  });
+}
+function cashPart_(extra) { return moneyPart_(extra); }
 
 function saveCash(e) {
   return withLock_(function () {
@@ -504,7 +599,7 @@ function saveCash(e) {
     // a new category typed in the form is kept for next time
     if (type === 'out' && categories_().map(function (c) { return c.toLowerCase(); }).indexOf(category.toLowerCase()) < 0) appendRows_('Categories', [[category, 'yes']]);
     const row = [old ? old.id : 'C' + nid_().toUpperCase(), txt_(date), type, category, party, amount, str_(e.method) || 'Cash', str_(e.note), url, old ? old.user : user_(),
-      old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), currency];
+      old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), currency, currency === 'PKR' ? acct_(e.account) : ''];
     if (old) setRow_('Cash', old._row, row); else appendRows_('Cash', [row]);
     const r = cashPart_();
     r.categories = categories_();
@@ -593,6 +688,7 @@ function restoreDeleted(id) {
     const have = {}; read_(name).forEach(function (r) { have[String(r.id)] = 1; });
     if (rows.some(function (r) { return have[String(r.id)]; })) throw new Error('This entry is already in the app.');
     if (name === 'Khata' && !people_().some(function (p) { return p.id === String(rows[0].personId); })) throw new Error('The person of this entry was deleted. Add them again first.');
+    if (name === 'Moves' && rows.some(function (r) { return [r.from, r.to].some(function (x) { return x && !accounts_().some(function (a) { return a.id === String(x); }); }); })) throw new Error('An account of this entry was deleted. Add it again first.');
     if (name === 'Labour' && !workers_().some(function (w) { return w.id === String(rows[0].workerId); })) throw new Error('The family of this entry was deleted. Add them again first.');
     appendRows_(name, rows.map(function (r) {
       return head.map(function (k) {
@@ -986,7 +1082,7 @@ function duesPdf() {
  * fresh copy of every sheet, which also brings in what other phones added.
  * Deploy as a web app (Execute as: Me, Who has access: Anyone) and give the phone the link and the key from Settings. */
 const API_WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
-  'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted'];
+  'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted', 'saveAccount', 'deleteAccount', 'saveMove', 'deleteMove'];
 const API_ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
 
 function apiKey_() {
@@ -995,6 +1091,16 @@ function apiKey_() {
   if (!k) { k = ''; for (let i = 0; i < 32; i++) k += 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'.charAt(Math.floor(Math.random() * 56)); p.setProperty('apiKey', k); }
   return k;
 }
+function viewKey_() {
+  const p = PropertiesService.getScriptProperties();
+  let k = p.getProperty('apiViewKey');
+  if (!k) { k = 'V'; for (let i = 0; i < 31; i++) k += 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'.charAt(Math.floor(Math.random() * 56)); p.setProperty('apiViewKey', k); }
+  return k;
+}
+/** For the Settings screen: the key for a phone that may only look (no adding, changing, deleting or PDFs). */
+function phoneViewKey() { return viewKey_(); }
+/** A new view-only key: phones using the old one stop working. */
+function newPhoneViewKey() { PropertiesService.getScriptProperties().deleteProperty('apiViewKey'); return viewKey_(); }
 /** For the Settings screen: the key the phone app needs. */
 function phoneAppKey() { return apiKey_(); }
 
@@ -1008,10 +1114,12 @@ function apiOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).
 /** The API itself (kept apart from doPost so it can be tested). */
 function api_(q) {
   try {
-    if (!q || q.key !== apiKey_()) return { ok: false, error: 'The phone app key is wrong. Copy it again from Settings.' };
+    const role = q && q.key === apiKey_() ? 'full' : q && q.key && q.key === viewKey_() ? 'view' : '';
+    if (!role) return { ok: false, error: 'The phone app key is wrong. Copy it again from Settings.' };
     ensureSetup_();
-    if (q.action === 'dump') return { ok: true, dump: dump_() };
-    if (q.action === 'ops') { const results = applyOps_(q.ops || [], String(q.device || '')); return { ok: true, results: results, dump: dump_() }; }
+    if (q.action === 'dump') return { ok: true, dump: dump_(), role: role };
+    if (role === 'view') return { ok: false, error: 'This phone is view-only: it can not add, change or delete anything.' };
+    if (q.action === 'ops') { const results = applyOps_(q.ops || [], String(q.device || '')); return { ok: true, results: results, dump: dump_(), role: role }; }
     if (q.action === 'call') {
       if (API_ONLINE.indexOf(q.fn) < 0) throw new Error('Not allowed.');
       // the PDF is still saved in Drive, and its bytes go back to the phone: opening a Drive link on the phone would
@@ -1081,7 +1189,7 @@ function labourRows_() {
   return read_('Labour').map(function (e) {
     return { _row: e._row, id: String(e.id), date: String(e.date), workerId: String(e.workerId), type: JALI_T_[String(e.type)] || (String(e.type) === 'pay' ? 'pay' : 'work'),
       product: String(e.product || ''), qty: num_(e.qty), rate: num_(e.rate), amount: num_(e.amount), method: String(e.method || ''), note: String(e.note || ''),
-      inCash: String(e.inCash) === 'yes', user: String(e.user || ''), at: at_(e.createdAt), ref: String(e.ref || ''), grp: String(e.grp || '') };
+      inCash: String(e.inCash) === 'yes', user: String(e.user || ''), at: at_(e.createdAt), ref: String(e.ref || ''), grp: String(e.grp || ''), account: String(e.account || '') };
   });
 }
 /* Jali (raw material) given to a family, in kg: 'jali' = given, 'jback' = brought back, 'jused' = the rest cleared as used, to start the next making. */
@@ -1106,7 +1214,8 @@ function labourData_() {
 }
 function labourPart_(extra) {
   const l = labourData_(), k = khataData_();
-  return part_(Object.assign({ workers: l.workers, labour: l.labour, rates: l.rates, cash: cashBook_(k.khata, k.people) }, extra || {}));
+  const all = moneyLines_(k.khata, k.people), ac = accountsData_(all);
+  return part_(Object.assign({ workers: l.workers, labour: l.labour, rates: l.rates, cash: all.filter(function (c) { return !c.account; }), accounts: ac.accounts, money: ac.money }, extra || {}));
 }
 
 function saveWorker(w) {
@@ -1185,7 +1294,7 @@ function saveLabourPay(e) {
     const old = e.id ? labourRows_().find(function (x) { return x.id === String(e.id) && x.type === 'pay'; }) : null;
     if (e.id && !old) throw new Error('Entry not found. Please reload.');
     const row = [old ? old.id : 'L' + nid_().toUpperCase(), txt_(date), w.id, 'pay', '', '', '', amount, str_(e.method) || 'Cash', str_(e.note), e.inCash ? 'yes' : '',
-      old ? old.user : user_(), old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), ''];
+      old ? old.user : user_(), old && old.at ? new Date(old.at) : new Date(), old ? new Date() : '', txt_(str_(e.ref)), '', e.inCash ? acct_(e.account) : ''];
     if (old) setRow_('Labour', old._row, row); else appendRows_('Labour', [row]);
     return labourPart_();
   });

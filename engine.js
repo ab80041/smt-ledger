@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var WRITES = ['savePerson', 'deletePerson', 'saveKhata', 'deleteKhata', 'saveKhataSplit', 'saveCash', 'deleteCash', 'saveSettings', 'saveSignature', 'saveCategories',
-    'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted'];
+    'saveWorker', 'deleteWorker', 'saveRates', 'saveWork', 'saveLabourPay', 'deleteLabour', 'saveJali', 'restoreDeleted', 'saveAccount', 'deleteAccount', 'saveMove', 'deleteMove'];
   var ONLINE = ['personStatementPdf', 'cashStatementPdf', 'duesPdf', 'labourStatementPdf'];
   var DB = 'smt-ledger', ST = 'kv';
   var conf = null, outbox = [], errors = [], last = 0, syncing = null, readyRes, ready = new Promise(function (r) { readyRes = r; });
@@ -74,6 +74,7 @@
       var done = {};
       (o.results || []).forEach(function (r) { done[r.opId] = true; if (!r.ok) errors.push({ at: Date.now(), text: r.error, opId: r.opId }); });
       var later = outbox.filter(function (op) { return !done[op.opId]; });
+      setRole(o.role);
       loadSheets(o.dump);
       later.forEach(function (op) { try { runLocal(op.fn, op.args, op); } catch (e) { /* the server will say what is wrong */ } });
       outbox = later; last = Date.now();
@@ -90,6 +91,12 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && conf) syncSoon(300); });
   setInterval(function () { if (conf && outbox.length && navigator.onLine) syncSoon(10); }, 60000);
 
+  /* view-only phones (opened with the view-only key) can look but not add, change or delete */
+  function setRole(r) {
+    if (!conf || !r || conf.role === r) { applyRole(); return; }
+    conf.role = r; put('conf', conf); applyRole();
+  }
+  function applyRole() { document.documentElement.classList.toggle('viewonly', !!(conf && conf.role === 'view')); }
   function status(state, msg) {
     if (!window.__syncStatus) return;
     var n = outbox.length;
@@ -103,6 +110,7 @@
   /* ---------- google.script.run for the app: runs on the phone ---------- */
   function callFn(fn, args) {
     return ready.then(function () {
+      if (conf && conf.role === 'view' && (ONLINE.indexOf(fn) > -1 || WRITES.indexOf(fn) > -1)) throw new Error('This phone is view-only. It can look at the ledger but not add, change, delete or make PDFs.');
       if (ONLINE.indexOf(fn) > -1) {
         if (!navigator.onLine) throw new Error('PDFs are made in Google Drive, so they need internet. Try again when you are online.');
         return sync().catch(function () {}).then(function () { return post({ action: 'call', fn: fn, args: clone(args) }); }).then(function (o) { return o.pdf ? { url: o.result, name: o.pdf.name, data: o.pdf.data } : o.result; });
@@ -129,7 +137,7 @@
   window.__PHONE = {
     syncNow: function () { return sync(); },
     waiting: function () { return outbox.length; },
-    info: function () { return { device: conf && conf.device, waiting: outbox.length, last: last, errors: errors,
+    info: function () { return { device: conf && conf.device, viewOnly: !!(conf && conf.role === 'view'), waiting: outbox.length, last: last, errors: errors,
       // for the Settings screen: is it opened from the Home Screen, and are the app's files kept on the phone?
       standalone: !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)),
       offlineReady: !!(navigator.serviceWorker && navigator.serviceWorker.controller) }; },
@@ -142,7 +150,7 @@
     Promise.all([get('conf'), get('sheets'), get('outbox'), get('meta')]).then(function (v) {
       if (!v[0] || !v[1]) return setup();
       conf = v[0]; outbox = v[2] || []; last = (v[3] || {}).last || 0; errors = (v[3] || {}).errors || [];
-      loadSheets(v[1]); readyRes(); status(); syncSoon(400);
+      applyRole(); loadSheets(v[1]); readyRes(); status(); syncSoon(400);
     }, function () { setup(); });
   }
   function setup() {
@@ -152,7 +160,7 @@
     box.innerHTML = '<div class="phs"><div class="phs-mk">S</div><h2>Connect your ledger</h2>' +
       '<p>Paste the web app link and the phone app key. You find both in the ledger on your computer: <b>Settings → Phone app</b>.</p>' +
       '<label>Web app link<input id="phU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off"></label>' +
-      '<label>Phone app key<input id="phK" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<label>Phone app key (or view-only key)<input id="phK" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
       '<label>Name of this phone<input id="phD" placeholder="e.g. Abdullah iPhone"></label>' +
       '<p class="phs-err" id="phE"></p><button id="phGo">Connect</button></div>';
     document.body.appendChild(box);
@@ -165,6 +173,7 @@
       go.disabled = true; go.textContent = 'Connecting…'; er.textContent = '';
       conf = c;
       post({ action: 'dump' }).then(function (o) {
+        c.role = o.role || 'full'; applyRole();
         loadSheets(o.dump); last = Date.now(); outbox = []; errors = [];
         return Promise.all([put('conf', c), save()]);
       }).then(function () { box.remove(); history.replaceState(null, '', location.pathname); readyRes(); status(); },

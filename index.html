@@ -196,6 +196,12 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
 .av.jl{background:var(--soft);color:var(--ink)}
 .bin{max-height:56vh;overflow:auto;margin:0}.bin .row{align-items:center}.bin .grow b,.bin .grow span{white-space:normal}
 .pinin{font-size:24px;letter-spacing:.5em;text-align:center}
+.acards{display:grid;gap:10px;padding:16px 18px;margin-bottom:12px}.ahd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ahd>b{flex:1;font-size:16px}.ab{display:flex;gap:6px}
+.alist{display:grid;gap:0}.arow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 0;border-radius:0;background:none;color:var(--ink);text-align:left;justify-content:flex-start;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}.arow .an{flex:1;min-width:0;display:grid}.arow .an b{font-size:16px}.arow .an span{font-size:13px;color:var(--mute);font-weight:500}.arow>b{font:600 17px/22px var(--sysd);font-variant-numeric:tabular-nums}
+html.viewonly :is(#kDues,#kAdd,#kNew,#pGave,#pGot,#pEd,#pDel,#pWa,#pSt,#pRes,#cSt,#cIn,#cOut,#aMove,#aAdd,#aEd,#aIn,#aOut,#lRates,#lAdd,#wWork,#wPay,#wSt,#wEd,#wDel,#wRes,#wJg,#wJb,#sigX,#sigF,#catA,#catN,#bkCard,.gg,#sBiz button,#sRem button,#catL button,#binL [data-rs],[data-cadd],[data-ladd],#dOk,#dlg .danger,#dlg .fullpay){display:none!important}
+html.viewonly #dX{display:inline-flex!important}html.viewonly #sBiz input,html.viewonly #sRem textarea,html.viewonly #sRem input{pointer-events:none;opacity:.7}
+.calcbar{display:flex;gap:6px;margin:-4px 0 0}.calcbar button{flex:1;min-height:40px;padding:0;font-size:20px;font-weight:600;background:var(--soft);border-radius:12px}.calcbar button[data-op="="]{background:var(--ink);color:var(--card)}
 .sumline{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:0 2px 10px}.sumline:empty{display:none}.sumline b{color:var(--ink);font-weight:600}
 
 /* list rows */
@@ -362,6 +368,7 @@ a.chip{color:var(--info);background:var(--infoS)}
    <div class="head"><div><h2>Cash book</h2><p class="mute sm">Money set aside, and what was spent from it.</p></div>
     <div class="acts"><button id="cSt"><svg class="i"><use href="#i-file"/></svg>Statement</button><button id="cIn"><svg class="i"><use href="#i-down"/></svg>Received</button><button class="pri" id="cOut"><svg class="i"><use href="#i-plus"/></svg>Spent</button></div></div>
    <div class="kpis" id="cKpi"></div>
+   <div class="card acards" id="cAcc"></div>
    <div class="tools"><div class="seg cseg" id="cCur" role="radiogroup" aria-label="Currency"><button data-cur="PKR" aria-checked="true">PKR</button><button data-cur="RMB" aria-checked="false">RMB cash</button><button data-cur="ALIPAY" aria-checked="false">Alipay</button></div><select id="cMon" aria-label="Month"></select><select id="cCat" aria-label="Category"></select></div>
    <div class="sumline" id="cSum"></div>
    <div class="card flush" id="cList"></div>
@@ -374,6 +381,12 @@ a.chip{color:var(--info);background:var(--infoS)}
    <div class="kpis" id="lKpi"></div>
    <div class="tools"><input id="lQ" type="search" placeholder="Search family" aria-label="Search families"></div>
    <div class="card flush" id="lList"></div>
+  </section>
+  <section class="view" id="v-account">
+   <button class="back" id="aBack"><svg class="i"><use href="#i-back"/></svg>Cash book</button>
+   <div class="phead" id="aHead"></div>
+   <div class="cards"><div class="card bal" id="aBal"></div><div class="card flush" id="aList"></div></div>
+   <div class="gg"><button class="g-in" id="aIn"><svg class="i"><use href="#i-down"/></svg>Money in</button><button class="g-out" id="aOut"><svg class="i"><use href="#i-up"/></svg>Money out</button></div>
   </section>
   <section class="view" id="v-worker">
    <button class="back" id="wBack"><svg class="i"><use href="#i-back"/></svg>Labour</button>
@@ -406,7 +419,7 @@ a.chip{color:var(--info);background:var(--infoS)}
     <div class="card" id="binCard"><h3>Deleted entries</h3><div id="binBody"></div></div>
     <div class="card" id="bkCard"><h3>Daily backup</h3><div id="bkBody"></div></div>
     <div class="card" id="lockCard" hidden><h3>App lock</h3><div id="lockBody"></div></div>
-    <div class="card" id="phoneCard"><h3>Phone app (works offline)</h3><div id="phoneBody"><p class="mute sm" style="margin:0">Use the ledger on iPhone and Android even with no internet.</p><div><button id="phoneKey">Show phone app key</button></div></div></div>
+    <div class="card" id="phoneCard"><h3>Phone app (works offline)</h3><div id="phoneBody"><p class="mute sm" style="margin:0">Use the ledger on iPhone and Android even with no internet.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="phoneKey">Show phone app key</button><button id="phoneVKey">Show view-only key</button></div></div></div>
     <div class="card"><h3>Appearance</h3>
      <div class="seg" id="themeSeg" role="radiogroup"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
     <p class="mute sm">Everything is saved in your Google Sheet. PDFs and receipt photos are saved in your Google Drive.</p>
@@ -501,12 +514,30 @@ function dmyInit(root){[].forEach.call((root||document).querySelectorAll('input[
 /* ---------- amounts show commas while typing, Pakistani style: 4,00,000. The code still reads the plain number (400000). ---------- */
 function lakh(v){v=String(v==null?'':v).replace(/[^\d.\-]/g,'');var neg=v.charAt(0)==='-';v=v.replace(/-/g,'');var d=v.indexOf('.'),i=d<0?v:v.slice(0,d),f=d<0?'':'.'+v.slice(d+1).replace(/\./g,'');
  i=i.replace(/^0+(?=\d)/,'');var o=i.length>3?i.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+i.slice(-3):i;return (neg?'-':'')+o+f}
+/* sums in any amount box: 200×2500+1500 → 5,01,500 (worked out when you leave the box or tap =) */
+var OPS=/[+\-×÷*/x]/;
+function calcX(s){s=String(s).replace(/,/g,'').replace(/[×x*]/g,'*').replace(/÷/g,'/').replace(/\s+/g,'');if(!/^[-+]?[\d.]+([+\-*/][\d.]+)*[+\-*/]?$/.test(s))return null;s=s.replace(/[+\-*/]$/,'');
+ var t=s.match(/(\d+\.?\d*|\.\d+|[+\-*/])/g),i=0;function num(){var sg=1;while(t[i]==='-'||t[i]==='+'){if(t[i]==='-')sg=-sg;i++}return sg*parseFloat(t[i++])}
+ function term(){var v=num();while(t[i]==='*'||t[i]==='/'){var o=t[i++],w=num();v=o==='*'?v*w:v/w}return v}
+ var v=term();while(t[i]==='+'||t[i]==='-'){var o=t[i++],w=term();v=o==='+'?v+w:v-w}return isFinite(v)?Math.round(v*100)/100:null}
+function isExpr(s){return OPS.test(String(s).replace(/^-/,''))}
+function fmtX(s){return String(s).split(/([+\-×÷*/x])/).map(function(p,i){return i%2?p.replace(/[x*]/,'×').replace('/','÷'):p===''?'':lakh(p)}).join('')}
+var calcBar=null;
+function showCalc(el){if(!calcBar){calcBar=document.createElement('div');calcBar.className='calcbar';calcBar.innerHTML=['+','−','×','÷','='].map(function(o){return '<button type="button" tabindex="-1" data-op="'+o+'" aria-label="'+({'+':'plus','−':'minus','×':'times','÷':'divided by','=':'work it out'})[o]+'">'+o+'</button>'}).join('');
+  calcBar.addEventListener('pointerdown',function(ev){ev.preventDefault()});
+  calcBar.addEventListener('click',function(ev){var b=ev.target.closest('[data-op]'),t=calcBar._el;if(!b||!t)return;var o=b.dataset.op,v=dateProto.get.call(t);
+   if(o==='='){var r=calcX(v);if(r!==null)dateProto.set.call(t,lakh(String(r)))}else{v=v.replace(/[+\-×÷]$/,'');dateProto.set.call(t,v+(o==='−'?'-':o))}
+   t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()})}
+ calcBar._el=el;var lab=el.closest('label')||el;lab.after(calcBar);calcBar.hidden=false}
 function numInit(root){[].forEach.call((root||document).querySelectorAll('input[type=number]:not([data-num])'),function(el){
  el.setAttribute('data-num','1');var raw=dateProto.get.call(el);el.type='text';el.autocomplete='off';
- Object.defineProperty(el,'value',{configurable:true,get:function(){return dateProto.get.call(el).replace(/,/g,'')},set:function(v){dateProto.set.call(el,lakh(v))}});
+ Object.defineProperty(el,'value',{configurable:true,get:function(){var v=dateProto.get.call(el).replace(/,/g,'');if(isExpr(v)){var r=calcX(v);return r===null?'':String(r)}return v},set:function(v){dateProto.set.call(el,lakh(v))}});
  el.value=raw;
- el.addEventListener('input',function(){var t=dateProto.get.call(el),c=el.selectionStart==null?t.length:el.selectionStart,k=t.slice(0,c).replace(/[^\d.\-]/g,'').length,n=lakh(t);
-  if(n===t)return;dateProto.set.call(el,n);var j=0,q=0;while(j<n.length&&q<k){if(/[\d.\-]/.test(n.charAt(j)))q++;j++}try{el.setSelectionRange(j,j)}catch(e){}},true)})}
+ el.addEventListener('input',function(){var t=dateProto.get.call(el),c=el.selectionStart==null?t.length:el.selectionStart,k=t.slice(0,c).replace(/[^\d.\-+×÷*/x]/g,'').length,n=isExpr(t)?fmtX(t.replace(/,/g,'')):lakh(t);
+  if(n===t)return;dateProto.set.call(el,n);var j=0,q=0;while(j<n.length&&q<k){if(/[\d.\-+×÷*/x]/.test(n.charAt(j)))q++;j++}try{el.setSelectionRange(j,j)}catch(e){}},true);
+ el.addEventListener('focus',function(){if(el.getAttribute('inputmode')==='decimal')showCalc(el)});
+ el.addEventListener('blur',function(){var v=dateProto.get.call(el);if(isExpr(v.replace(/,/g,''))){var r=calcX(v);if(r!==null){dateProto.set.call(el,lakh(String(r)));el.dispatchEvent(new Event('input',{bubbles:true}))}}
+  setTimeout(function(){if(calcBar&&calcBar._el===el&&document.activeElement!==el)calcBar.hidden=true},150)})})}
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(nd){if(nd.nodeType===1){dmyInit(nd.matches&&nd.matches('input[type=date]')?nd.parentNode:nd);numInit(nd.matches&&nd.matches('input[type=number]')?nd.parentNode:nd)}})})}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- data ---------- */
@@ -514,10 +545,10 @@ function set(d){if(d&&d.partial&&D){var n=Object.assign({},D);Object.keys(d).for
  $('loading').hidden=true;$('app').hidden=false;render()}
 function load(btn){return busy(btn,call('getData')).then(set)}
 function render(){var s=D.settings;$('bName').textContent=s.name||'SMT';$('bMk').textContent=(s.name||'S').trim().charAt(0).toUpperCase();
- renderKhata();if(view==='person')renderPerson();renderCash();renderLabour();if(view==='worker')renderWorker();renderSettings()}
-function go(v,pid){if(v==='person')PID=pid;if(v==='worker')WID=pid;view=v;document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
- var tab=v==='person'?'khata':v==='worker'?'labour':v;document.querySelectorAll('#nav button,#bnav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
- document.body.classList.toggle('subpage',v==='person'||v==='worker');if(v==='person')renderPerson();if(v==='worker')renderWorker();window.scrollTo(0,0)}
+ renderKhata();if(view==='person')renderPerson();renderCash();if(view==='account')renderAccount();renderLabour();if(view==='worker')renderWorker();renderSettings()}
+function go(v,pid){if(v==='person')PID=pid;if(v==='worker')WID=pid;if(v==='account')AID=pid;view=v;document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
+ var tab=v==='person'?'khata':v==='worker'?'labour':v==='account'?'cash':v;document.querySelectorAll('#nav button,#bnav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
+ document.body.classList.toggle('subpage',v==='person'||v==='worker'||v==='account');if(v==='person')renderPerson();if(v==='worker')renderWorker();if(v==='account')renderAccount();window.scrollTo(0,0)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(!b||b.closest('#ov'))return;go(b.dataset.v)});
 $('bHome').onclick=function(){if($('ov').classList.contains('on'))close();go('khata')};
 $('reload').onclick=function(){if(window.__PHONE){var b=this;busy(b,window.__PHONE.syncNow()).then(function(){toast(window.__PHONE.waiting()?'Saved on this phone · will send when online':'Up to date')},function(){})}else load(this).then(function(){toast('Up to date')},function(){})};
@@ -526,7 +557,7 @@ window.__refresh=function(){return load().catch(function(){})};
 window.__syncStatus=function(st){var p=$('syncP');if(!p)return;p.hidden=!st;if(!st)return;p.className='syncp '+(st.cls||'');p.textContent=st.text;p.title=st.title||'';if(view==='settings')phoneCard()};
 $('syncP').onclick=function(){go('settings');setTimeout(function(){$('phoneCard').scrollIntoView({block:'center',behavior:'smooth'})},50)};
 function phoneCard(){var P=window.__PHONE,b=$('phoneBody');if(!P||!b)return;var s=P.info();
- b.innerHTML='<div class="phst"><div><span class="lbl">This phone</span><b>'+esc(s.device||'—')+'</b></div><div><span class="lbl">Status</span><b class="'+(s.waiting?'rout':'gin')+'">'+esc(s.waiting?s.waiting+' change'+(s.waiting>1?'s':'')+' waiting to send':'Everything sent')+'</b></div><div><span class="lbl">Last sync</span><b>'+esc(s.last?new Date(s.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Never')+'</b></div>'+
+ b.innerHTML=(s.viewOnly?'<p class="sm" style="margin:0"><b>View only</b> · this phone can look at everything but can not add, change, delete or make PDFs.</p>':'')+'<div class="phst"><div><span class="lbl">This phone</span><b>'+esc(s.device||'—')+'</b></div><div><span class="lbl">Status</span><b class="'+(s.waiting?'rout':'gin')+'">'+esc(s.waiting?s.waiting+' change'+(s.waiting>1?'s':'')+' waiting to send':'Everything sent')+'</b></div><div><span class="lbl">Last sync</span><b>'+esc(s.last?new Date(s.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Never')+'</b></div>'+
   '<div><span class="lbl">Opened as</span><b class="'+(s.standalone?'gin':'rout')+'">'+(s.standalone?'Home Screen app':'Safari page')+'</b></div><div><span class="lbl">Works offline</span><b class="'+(s.offlineReady?'gin':'rout')+'">'+(s.offlineReady?'Yes':'Not yet')+'</b></div></div>'+
   (s.standalone?'':'<p class="sm rout" style="margin:0">This is open as a Safari page. In Safari tap Share → Add to Home Screen, keep "Open as Web App" on, then always open it from the S icon.</p>')+
   (s.offlineReady?'':'<p class="sm rout" style="margin:0">The app files are not kept on this phone yet. Open the app once with internet, close it fully, and open it again.</p>')+
@@ -539,6 +570,11 @@ function phoneCard(){var P=window.__PHONE,b=$('phoneBody');if(!P||!b)return;var 
 $('phoneKey').onclick=function(){var b=this;busy(b,call('phoneAppKey')).then(function(k){$('phoneBody').innerHTML='<p class="sm" style="margin:0">Phone app key:</p><div class="keyb" id="keyB">'+esc(k)+'</div>'+
   '<p class="mute sm" style="margin:0">On the phone, open the phone app and paste this key with the web app link. Keep it private: anyone with the link and this key can see and change the ledger.</p>'+
   '<div><button type="button" id="keyC">Copy key</button></div>';$('keyC').onclick=function(){try{navigator.clipboard.writeText(k).then(function(){toast('Key copied')})}catch(e){toast('Select the key and copy it','err')}}},function(){})};
+$('phoneVKey').onclick=function(){var b=this;busy(b,call('phoneViewKey')).then(function show(k){$('phoneBody').innerHTML='<p class="sm" style="margin:0">View-only key:</p><div class="keyb">'+esc(k)+'</div>'+
+  '<p class="mute sm" style="margin:0">A phone connected with this key can see everything but can not add, change, delete or make PDFs. Use it in the phone app with the same web app link.</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="vkC">Copy key</button><button type="button" class="danger" id="vkN">Make a new view-only key</button></div>';
+ $('vkC').onclick=function(){try{navigator.clipboard.writeText(k).then(function(){toast('Key copied')})}catch(e){toast('Select the key and copy it','err')}};
+ $('vkN').onclick=function(){confirmBox('Make a new view-only key? Phones using the old one stop working until they connect again with the new key.',function(){return call('newPhoneViewKey').then(function(k2){show(k2);toast('New view-only key made');return null})},'Make new key')}},function(){})};
 /* ---------- Deleted entries: every delete keeps a copy, which can be put back ---------- */
 function whenTxt(t){var d=new Date(t);return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function binCard(){var L=D.deleted||[],t=D.today.slice(0,7),mo=L.filter(function(x){var d=new Date(x.at);return d.getFullYear()+'-'+pad(d.getMonth()+1)===t}).length;
@@ -664,7 +700,7 @@ $('pGave').onclick=function(){khataDialog('gave')};$('pGot').onclick=function(){
 $('pList').addEventListener('click',function(e){if(e.target.closest('[data-rc]'))return;var r=e.target.closest('[data-k]');if(!r)return;var x=(D.khata||[]).find(function(k){return k.id===r.dataset.k});if(x)khataDialog(x.type,x)});
 $('pList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-k]');if(r)r.click()}});
 
-function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,date:D.today,amount:'',note:'',method:type==='gave'?'Online transfer':'Cash',inCash:false,ref:'',proofUrl:'',fx:0,rate:0,currency:p.currency};var T=e.type,pf,sure=false,over=false;
+function khataDialog(type,e){var p=person(PID),n=!e,mT=false,icT=false,acT=!!e;e=e||{type:type,date:D.today,amount:'',note:'',method:type==='gave'?'Online transfer':'Cash',inCash:false,ref:'',proofUrl:'',fx:0,rate:0,currency:p.currency};var T=e.type,pf,sure=false,over=false;
  // PAY = money that changed hands, ACC = the balance it counts in (or SPLIT across balances). RMB taken off the rupee balance needs a rate.
  var ACC=e.currency||p.currency,PAY=e.fx>0?(e.fxIn||'RMB'):ACC;
  // a split payment: all its parts (same group)
@@ -688,7 +724,8 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
   '<label id="kRefF"><span>Reference / transaction ID<span class="opt"> · optional</span></span><input name="rf" value="'+esc(e.ref||'')+'" autocomplete="off" placeholder="e.g. TID 4815162342"></label>'+
   '<div id="kPf"></div>'+
   '<label class="chk"><input type="checkbox" name="ic"'+(e.inCash?' checked':'')+'> <span id="kIcL">Also in cash book</span></label>'+
-  '<p class="after" id="kAfter"></p>'+(n?'':'<button type="button" class="danger" id="kDel" style="justify-self:start">Delete entry</button>'),
+  '<label id="kAcF" hidden><span id="kAcL">Which account</span><select name="ac">'+acctOpts(e.account||'')+'</select></label>'+
+  '<p class="after" id="kAfter"></p>'+(n?'':'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between"><button type="button" class="danger" id="kDel">Delete entry</button>'+(e.type==='got'&&!e.opening?'<button type="button" id="kRcp">'+ic('wa')+'Payment receipt</button>':'')+'</div>'),
  function(f){if(over&&!sure){sure=true;$('dOk').textContent='Save anyway';var w=$('kAfter')||$('cAfter');if(w)w.scrollIntoView({block:'center',behavior:'smooth'});return false}
   var bank=BANK(f.get('m')),FXM=PAY!=='PKR'&&ACC==='PKR';
   if(ACC==='SPLIT'){var sp=split();if(!(sp.tot>0)){toast('Enter the total amount.','err');g('sT').focus();return false}
@@ -698,7 +735,7 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
    .then(function(r){toast(G.length?'Payment updated':'Saved · split payment from '+p.name);return r})}
   if(FXM){if(!(+f.get('fx')>0)){toast('Enter the RMB amount.','err');g('fx').focus();return false}if(!(+f.get('rt')>0)){toast('Enter the RMB rate.','err');g('rt').focus();return false}}
   else if(!(+f.get('a')>0)){toast('Enter the amount.','err');g('a').focus();return false}
-  return call('saveKhata',{id:n?'':e.id,personId:p.id,type:T,currency:ACC,amount:f.get('a'),fx:FXM?f.get('fx'):0,rate:FXM?f.get('rt'):0,fxIn:PAY,date:f.get('dt'),note:f.get('no'),method:f.get('m'),inCash:!!f.get('ic'),ref:bank?f.get('rf'):'',proof:bank?pf.photo:'',removeProof:pf.rm||(!bank&&!!e.proofUrl)})
+  return call('saveKhata',{id:n?'':e.id,personId:p.id,type:T,currency:ACC,amount:f.get('a'),fx:FXM?f.get('fx'):0,rate:FXM?f.get('rt'):0,fxIn:PAY,date:f.get('dt'),note:f.get('no'),method:f.get('m'),inCash:!!f.get('ic'),account:!$('kAcF').hidden?(rememberAcct(f.get('ac')),f.get('ac')):'',ref:bank?f.get('rf'):'',proof:bank?pf.photo:'',removeProof:pf.rm||(!bank&&!!e.proofUrl)})
   .then(function(r){toast(n?(T==='gave'?'Saved · given to ':'Saved · payment from ')+p.name:'Entry updated');return r})},n?'Save':'Save changes');
  var g=function(x){return dl.querySelector('[name='+x+']')};
  function upd(){dl.querySelectorAll('.tabs2 button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.t===T?'true':'false')});
@@ -719,7 +756,11 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
    $('kSpR').innerHTML=!sp.tot?'Enter the total, then how much comes off each balance. The rest comes off the Rs balance.':sp.rest<-0.001?'<span class="rout"><b>The parts are '+rs2(-sp.rest,PAY)+' more than the total.</b></span>':
     sp.rest>0?'Rest '+(T==='gave'?'added to':'off')+' Rs balance: '+rs2(sp.rest,PAY)+(sp.rate?' × '+sp.rate+' = <b>'+rs2(Math.round(sp.rest*sp.rate*100)/100)+'</b>':' · <span class="rout">enter the rate</span>'):'Nothing left for the Rs balance.'}
   $('kFxEq').innerHTML=R?(fx&&rt?rs2(fx,PAY)+' × '+(+rt)+' = <b>'+rs2(Math.round(fx*rt*100)/100)+'</b> '+(T==='gave'?'added to':'taken off')+' the Rs balance':'Enter the RMB amount and today\'s rate.'):'';
-  $('kIcL').textContent=(T==='gave'?'Also take it from the cash book':'Also add it to the cash book')+(PAY==='PKR'?'':' ('+CNAME[PAY]+')');
+  var hasA=PAY==='PKR'&&!R&&!S&&(accts().length>0||!!e.account);
+  if(hasA&&n&&!icT&&!acT&&BANK(g('m').value)&&g('m').value!=='Cheque'&&lastBank()){g('ic').checked=true;g('ac').value=lastBank()}
+  if(hasA&&!acT&&!BANK(g('m').value))g('ac').value='';
+  $('kIcL').textContent=hasA?(T==='gave'?'Also take it from cash or an account':'Also add it to cash or an account'):(T==='gave'?'Also take it from the cash book':'Also add it to the cash book')+(PAY==='PKR'?'':' ('+CNAME[PAY]+')');
+  $('kAcF').hidden=!(hasA&&g('ic').checked);$('kAcL').textContent=T==='gave'?'Taken from':'Added to';
   if(S){var sp2=split(),pts={RMB:sp2.RMB,ALIPAY:sp2.ALIPAY,PKR:sp2.rest>0&&sp2.rate?Math.round(sp2.rest*sp2.rate*100)/100:0},sg=T==='gave'?1:-1;
    var after=CURS.filter(function(C){return pts[C]||oldPart(C)}).map(function(C){var x=Math.round(((p.bal[C]||0)-oldPart(C)+sg*pts[C])*100)/100;return CNAME[C]+' '+(x<0?'−':'')+rs2(Math.abs(x),C==='ALIPAY'?'RMB':C)});
    var cbS=cashBal(PAY)+(G.length&&e.inCash&&(e.fxIn||'RMB')===PAY?(e.type==='gave'?sTot:-sTot):0),cxS=Math.round((cbS-sp2.tot)*100)/100;
@@ -731,15 +772,15 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
   var line=a?p.name+' after this: '+(ACC==='PKR'?'Rs balance ':CNAME[ACC]+' balance ')+balTxt(x).toLowerCase()+(x?' '+rs2(Math.abs(x),ACC):''):'';
   // money given from the cash book: warn if it is more than the cash in hand (in the currency paid)
   var oc=e.fx>0?(e.fxIn||'RMB'):(e.currency||p.currency),ov=e.fx>0?e.fx:e.amount,ca=R?fx:a;
-  var cb=cashBal(PAY)+(n||!e.inCash||oc!==PAY?0:(e.type==='gave'?ov:-ov)),cx=Math.round((cb-ca)*100)/100;
-  over=T==='gave'&&g('ic').checked&&ca>0&&overWarn($('kAfter'),cx,PAY);if(!over){$('kAfter').textContent=line;if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}
+  var kac=!$('kAcF').hidden?g('ac').value:'',cb=(kac?acctBal(kac):cashBal(PAY))+(n||!e.inCash||oc!==PAY||(e.account||'')!==kac?0:(e.type==='gave'?ov:-ov)),cx=Math.round((cb-ca)*100)/100;
+  over=T==='gave'&&g('ic').checked&&ca>0&&!(kac&&acct(kac).kind==='bank')&&overWarn($('kAfter'),cx,PAY);if(kac&&ca>0&&!over){var ax=T==='gave'?cx:Math.round((cb+ca)*100)/100;line+=(line?' · ':'')+acctName(kac)+' after this: '+(ax<0?'−':'')+rs2(Math.abs(ax))}if(!over){$('kAfter').textContent=line;if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}
   var bank=BANK(g('m').value);$('kRefF').hidden=!bank;$('kPf').hidden=!bank;if(pf)pf.draw()}
  dl.querySelector('.tabs2').addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(b){T=b.dataset.t;upd()}});
  pf=proofBox($('kPf'),e.proofUrl,function(){return {what:'Screenshot of the transaction'}});
  function split(){var o={tot:Math.round((+g('sT').value||0)*100)/100,rate:+g('sR').value||0};SPC.forEach(function(C){o[C]=Math.round((+g('s'+C).value||0)*100)/100});o.rest=Math.round((o.tot-o.RMB-o.ALIPAY)*100)/100;return o}
  ['a','fx','rt','sT','sR','sRMB','sALIPAY'].forEach(function(k){g(k).addEventListener('input',upd)});
  $('kSp').addEventListener('click',function(ev){var b=ev.target.closest('[data-fill]');if(!b)return;var C=b.dataset.fill,sp=split(),owed=Math.round(((p.bal[C]||0)-oldPart(C))*100)/100;
-  var room=sp.tot?Math.max(0,Math.round((sp.tot-sp[C==='RMB'?'ALIPAY':'RMB'])*100)/100):owed;g('s'+C).value=Math.max(0,Math.min(owed,room))||'';upd()});g('m').addEventListener('change',function(){mT=true});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);
+  var room=sp.tot?Math.max(0,Math.round((sp.tot-sp[C==='RMB'?'ALIPAY':'RMB'])*100)/100):owed;g('s'+C).value=Math.max(0,Math.min(owed,room))||'';upd()});g('m').addEventListener('change',function(){mT=true});g('m').addEventListener('change',upd);g('ic').addEventListener('change',function(){icT=true;upd()});g('ac').addEventListener('change',function(){acT=true;upd()});
  $('kCur').addEventListener('click',function(ev){var b=ev.target.closest('[data-cur]');if(!b)return;PAY=b.dataset.cur;
   if(PAY!=='PKR')ACC=(p.bal[PAY]>0&&!(p.bal.PKR>0))||p.currency===PAY?PAY:'PKR';   // default: off the rupee balance, unless he only owes in this wallet
   upd();(PAY!=='PKR'&&ACC==='PKR'?g('fx'):g('a')).focus()});
@@ -747,6 +788,7 @@ function khataDialog(type,e){var p=person(PID),n=!e,mT=false;e=e||{type:type,dat
   if(ACC==='SPLIT'&&!g('sT').value){var v=+g('fx').value||+g('a').value;if(v)g('sT').value=v;if(g('rt').value&&!g('sR').value)g('sR').value=g('rt').value}
   upd();(ACC==='SPLIT'?g('sT'):ACC==='PKR'?g('fx'):g('a')).focus()});
  upd();
+ if($('kRcp'))$('kRcp').onclick=function(){receiptDialog(p,e)};
  if(!n)$('kDel').onclick=function(){confirmBox((G.length?'Delete this split payment of '+rs2(sTot,PAY):'Delete this entry of '+rs2(e.amount,e.currency))+' on '+fd(e.date)+'? '+p.name+'\'s balance will change.',function(){return call('deleteKhata',e.id).then(function(r){toast('Entry deleted');return r})},'Delete')}}
 
 /* ---------- reference no. + screenshot / receipt photo (shared by khata and cash book) ---------- */
@@ -769,7 +811,7 @@ function cashCats(){var a=(D.categories||[]).slice();(D.cash||[]).forEach(functi
 function curCash(c){c=c||CUR;return (D.cash||[]).filter(function(x){return (x.currency||'PKR')===c})}
 function cashBal(c){return Math.round(curCash(c).reduce(function(a,x){return a+(x.type==='in'?x.amount:-x.amount)},0)*100)/100}
 function cashMonths(){var t=D.today.slice(0,7),a=[t];curCash().forEach(function(c){var m=c.date.slice(0,7);if(a.indexOf(m)<0)a.push(m)});return a.sort().reverse()}
-function renderCash(){var C=curCash(),t=D.today.slice(0,7),bal=cashBal(),K=CUR,KD=K==='ALIPAY'?'RMB':K;   // the Alipay switch already says Alipay: show plain RMB here
+function renderCash(){renderAccCard();var C=curCash(),t=D.today.slice(0,7),bal=cashBal(),K=CUR,KD=K==='ALIPAY'?'RMB':K;   // the Alipay switch already says Alipay: show plain RMB here
  $('cCur').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.cur===K?'true':'false')});
  var mon=function(ty){return C.filter(function(c){return c.date.slice(0,7)===t&&c.type===ty}).reduce(function(a,c){return a+c.amount},0)};
  var lastIn=C.find(function(c){return c.type==='in'});
@@ -785,9 +827,9 @@ function renderCash(){var C=curCash(),t=D.today.slice(0,7),bal=cashBal(),K=CUR,K
  $('cSum').innerHTML=L.length?'<span>'+L.length+' entr'+(L.length===1?'y':'ies')+'</span>'+(inn?'<span>Received <b class="gin">'+rs(inn,KD)+'</b></span>':'')+(out?'<span>Spent <b class="rout">'+rs(out,KD)+'</b></span>':''):'';
  var last='';
  $('cList').innerHTML=L.length?L.map(function(c){var h=c.date!==last?'<div class="dhead">'+esc(dayHead(c.date))+'</div>':'';last=c.date;var i=c.type==='in';
-  var title=i?'From '+(c.party||'—'):(c.party||c.category),meta=[i?'Received':c.party?c.category:'',c.method&&c.method!=='Cash'?c.method:'',c.ref?'Ref '+c.ref:'',c.note].filter(Boolean).join(' · ');
-  var ch=(c.source==='khata'?'<span class="chip">From khata</span>':c.source==='labour'?'<span class="chip">From labour</span>':'')+(c.receiptUrl?'<a class="chip" href="'+esc(c.receiptUrl)+'" target="_blank" rel="noopener" data-rc="1">'+(c.method&&c.method!=='Cash'?'Screenshot':'Receipt')+'</a>':'');
-  return h+'<div class="row" data-c="'+esc(c.id)+'" tabindex="0"><div class="av '+(i?'in':'out')+'">'+ic(i?'down':'up')+'</div><div class="grow"><b>'+esc(title)+'</b><span>'+esc(meta||(i?'Received':c.category))+'</span>'+(ch?'<div class="chips">'+ch+'</div>':'')+'</div>'+
+  var mv=c.source==='move',title=mv?c.party:i?'From '+(c.party||'—'):(c.party||c.category),meta=[mv?'':i?'Received':c.party?c.category:'',c.method&&c.method!=='Cash'&&!mv?c.method:'',c.ref?'Ref '+c.ref:'',c.note].filter(Boolean).join(' · ');
+  var ch=(c.source==='khata'?'<span class="chip">From khata</span>':c.source==='labour'?'<span class="chip">From labour</span>':c.source==='move'?'<span class="chip">Moved</span>':'')+(c.receiptUrl?'<a class="chip" href="'+esc(c.receiptUrl)+'" target="_blank" rel="noopener" data-rc="1">'+(c.method&&c.method!=='Cash'?'Screenshot':'Receipt')+'</a>':'');
+  return h+'<div class="row" data-c="'+esc(c.id)+'" tabindex="0"><div class="av '+(i?'in':'out')+'">'+ic(i?'down':'up')+'</div><div class="grow"><b>'+esc(title)+'</b><span>'+esc(meta||(mv?(i?'Money moved in':'Money moved out'):i?'Received':c.category))+'</span>'+(ch?'<div class="chips">'+ch+'</div>':'')+'</div>'+
    '<div class="amt"><b class="'+(i?'gin':'rout')+'">'+(i?'+':'−')+rs2(c.amount,KD).replace('−','')+'</b></div></div>'}).join('')
   :empty('wallet',C.length?'Nothing here':K==='ALIPAY'?'No Alipay entries yet':K==='RMB'?'No RMB entries yet':'No entries yet',C.length?'Try another month or category.':K==='ALIPAY'?'Add RMB you receive and spend through Alipay. It is kept apart from cash.':K==='RMB'?'Add RMB cash you receive and spend here. It is kept apart from rupees.':'Add the money you set aside, then what you spend from it.',C.length?'':'<button class="pri" data-cadd="in">'+ic('plus')+'Money received</button>')}
 $('cMon').addEventListener('change',function(){CM=this.value;renderCash()});
@@ -795,10 +837,83 @@ $('cCur').addEventListener('click',function(e){var b=e.target.closest('[data-cur
 $('cIn').onclick=function(){cashDialog('in')};$('cOut').onclick=function(){cashDialog('out')};$('cSt').onclick=function(){statementDialog('cash')};
 $('cList').addEventListener('click',function(e){if(e.target.closest('[data-rc]'))return;var a=e.target.closest('[data-cadd]');if(a){cashDialog(a.dataset.cadd);return}
  var r=e.target.closest('[data-c]');if(!r)return;var c=(D.cash||[]).find(function(x){return x.id===r.dataset.c});if(!c)return;
+ if(c.source==='move'){moveDialog(c);return}
  if(c.source==='labour'){go('worker',c.workerId);toast('This is a payment to '+(c.party||'a family')+'. Change it in Labour.');return}if(c.source==='khata'){go('person',c.personId);toast('This comes from '+(c.party||'the')+'\'s khata. Change it there.');return}cashDialog(c.type,c)});
 $('cList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-c]');if(r)r.click()}});
 
-function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',category:'',party:'',method:'Cash',note:'',receiptUrl:'',ref:'',currency:CUR};type=c.type;var pf,sure=false,over=false,K=c.currency||'PKR';
+/* ================= ACCOUNTS: bank accounts and staff petty cash (rupees) ================= */
+var AID='';
+function accts(all){return (D.accounts||[]).filter(function(a){return all||a.active})}
+function acct(id){return (D.accounts||[]).find(function(a){return a.id===id})}
+function acctName(id){var a=id&&acct(id);return id?(a?a.name:'Account'):'Cash in hand'}
+function acctBal(id){if(!id)return cashBal('PKR');var a=acct(id);return a?a.balance:0}
+/* the petty cash of the person using this phone (the phone name is set on the staff account) */
+function myStaff(){var P=window.__PHONE,dv=P&&P.info().device;if(!dv)return null;dv=dv.trim().toLowerCase();return accts().find(function(a){return a.kind==='staff'&&a.device&&a.device.trim().toLowerCase()===dv})||null}
+function lastBank(){var id='';try{id=localStorage.getItem('ldLastAcct')||''}catch(e){}var a=id&&acct(id);if(a&&a.active&&a.kind==='bank')return id;var b=accts().find(function(x){return x.kind==='bank'});return b?b.id:''}
+function rememberAcct(id){var a=id&&acct(id);if(a&&a.kind==='bank'){try{localStorage.setItem('ldLastAcct',id)}catch(e){}}}
+function acctOpts(cur,noCash){var L=accts();if(cur&&!L.some(function(a){return a.id===cur})&&acct(cur))L=L.concat([acct(cur)]);
+ var grp=function(k,t){var x=L.filter(function(a){return a.kind===k});return x.length?'<optgroup label="'+t+'">'+x.map(function(a){return '<option value="'+esc(a.id)+'"'+(a.id===cur?' selected':'')+'>'+esc(a.name)+' · '+esc(rs2(a.balance))+'</option>'}).join('')+'</optgroup>':''};
+ return (noCash?'':'<option value=""'+(cur?'':' selected')+'>Cash in hand · '+esc(rs2(cashBal('PKR')))+'</option>')+grp('bank','Bank accounts')+grp('staff','Petty cash')}
+function renderAccCard(){var c=$('cAcc'),L=accts();if(!c)return;c.hidden=CUR!=='PKR';if(CUR!=='PKR')return;
+ c.innerHTML='<div class="ahd"><b>Bank accounts and petty cash</b><div class="ab"><button type="button" class="sm" id="aMove">'+ic('up')+'Move money</button><button type="button" class="sm" id="aAdd">'+ic('plus')+'Add</button></div></div>'+
+  (L.length?'<div class="alist">'+L.map(function(a){return '<button type="button" class="arow" data-acct="'+esc(a.id)+'"><span class="an"><b>'+esc(a.name)+'</b><span>'+(a.kind==='staff'?'Petty cash'+(a.device?' · '+esc(a.device):''):'Bank account')+'</span></span><b class="'+(a.balance<0?'rout':'')+'">'+(a.balance<0?'−':'')+esc(rs2(Math.abs(a.balance)))+'</b></button>'}).join('')+'</div>'
+  :'<p class="mute sm" style="margin:0">Add your bank accounts (like Meezan, HBL, JazzCash) and staff petty cash to keep a balance for each.</p>');
+ $('aAdd').onclick=function(){accountDialog()};$('aMove').onclick=function(){if(!L.length){toast('Add an account first.','err');return}moveDialog()};
+ c.querySelectorAll('[data-acct]').forEach(function(b){b.onclick=function(){go('account',b.dataset.acct)}})}
+function renderAccount(){var a=acct(AID);if(!a){go('cash');return}
+ var L=(D.money||[]).filter(function(l){return l.account===a.id}),t=D.today.slice(0,7);
+ $('aHead').innerHTML='<div class="av">'+esc(initials(a.name))+'</div><div class="grow"><h2>'+esc(a.name)+'</h2><p class="mute sm">'+(a.kind==='staff'?'Petty cash'+(a.device?' · phone: '+esc(a.device):''):'Bank account')+(a.active?'':' · removed')+'</p></div>'+
+  '<div class="acts"><button id="aEd">'+ic('edit')+'Edit</button></div>';
+ var mon=function(ty){return L.filter(function(l){return l.date.slice(0,7)===t&&l.type===ty}).reduce(function(s,l){return s+l.amount},0)};
+ $('aBal').innerHTML='<div class="lbl">'+(a.kind==='staff'?(a.balance<0?'Spent more than given':'With them now'):(a.balance<0?'Overdrawn':'Balance'))+'</div><div class="big'+(a.balance<0?' rout':'')+'">'+(a.balance<0?'−':'')+rs2(Math.abs(a.balance))+'</div>'+
+  '<div class="split"><div><span class="lbl">In this month</span><b class="gin">'+rs2(mon('in'))+'</b></div><div><span class="lbl">Out this month</span><b class="rout">'+rs2(mon('out'))+'</b></div>'+(a.opening?'<div><span class="lbl">Opening balance</span><b>'+rs2(a.opening)+'</b></div>':'')+'</div>';
+ var last='';
+ $('aList').innerHTML=L.length?L.map(function(c){var h=c.date!==last?'<div class="dhead">'+esc(dayHead(c.date))+'</div>':'';last=c.date;var i=c.type==='in';
+  var title=c.source==='move'?c.party:i?'From '+(c.party||'—'):(c.party||c.category),meta=[c.source==='move'?'':i?'Received':c.party?c.category:'',c.method&&c.method!=='Cash'&&c.method!=='Transfer'?c.method:'',c.ref?'Ref '+c.ref:'',c.note,c.user&&a.kind==='staff'?'by '+c.user:''].filter(Boolean).join(' · ');
+  var ch=c.source==='khata'?'<span class="chip">From khata</span>':c.source==='labour'?'<span class="chip">From labour</span>':c.source==='move'?'<span class="chip">Moved</span>':'';
+  return h+'<div class="row" data-m="'+esc(c.id)+'" tabindex="0"><div class="av '+(i?'in':'out')+'">'+ic(i?'down':'up')+'</div><div class="grow"><b>'+esc(title)+'</b><span>'+esc(meta||(c.source==='move'?(i?'Money moved in':'Money moved out'):i?'Received':c.category))+'</span>'+(ch?'<div class="chips">'+ch+'</div>':'')+'</div>'+
+   '<div class="amt"><b class="'+(i?'gin':'rout')+'">'+(i?'+':'−')+rs2(c.amount)+'</b></div></div>'}).join('')
+  :empty('wallet','No entries yet',a.kind==='staff'?'Use Move money to give petty cash. Spending added from '+(a.device||'their phone')+' shows here.':'Money paid into or out of this account shows here.');
+ $('aEd').onclick=function(){accountDialog(a)};$('aIn').hidden=$('aOut').hidden=!a.active}
+$('aBack').onclick=function(){go('cash')};
+$('aIn').onclick=function(){var a=acct(AID);if(a)cashDialog('in',null,a.id)};$('aOut').onclick=function(){var a=acct(AID);if(a)cashDialog('out',null,a.id)};
+$('aList').addEventListener('click',function(e){var r=e.target.closest('[data-m]');if(!r)return;var c=(D.money||[]).find(function(x){return x.id===r.dataset.m});if(!c)return;
+ if(c.source==='move'){moveDialog(c);return}if(c.source==='labour'){go('worker',c.workerId);toast('This is a payment to '+(c.party||'a family')+'. Change it in Labour.');return}
+ if(c.source==='khata'){go('person',c.personId);toast('This comes from '+(c.party||'the')+'\'s khata. Change it there.');return}cashDialog(c.type,c)});
+$('aList').addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest('[data-m]');if(r)r.click()}});
+function accountDialog(a){var n=!a;a=a||{name:'',kind:'bank',device:'',opening:'',note:''};var K=a.kind;
+ var devs=[];(D.money||[]).concat(D.cash||[]).forEach(function(l){if(l.user&&l.user.indexOf('@')<0&&devs.indexOf(l.user)<0)devs.push(l.user)});var me=window.__PHONE&&window.__PHONE.info().device;if(me&&devs.indexOf(me)<0)devs.unshift(me);
+ var dl=dialog('<h3>'+(n?'Add account':'Edit account')+'</h3>'+
+  '<div class="seg" id="acK" role="radiogroup" aria-label="Kind"><button type="button" data-k="bank">Bank account</button><button type="button" data-k="staff">Staff petty cash</button></div>'+
+  '<label><span id="acNL">Name</span><input name="n" required value="'+esc(a.name)+'" autocomplete="off"></label>'+
+  '<label id="acDF"><span>Their phone<span class="opt"> · the phone name set in its Settings</span></span><input name="dv" list="acDL" value="'+esc(a.device)+'" autocomplete="off" placeholder="e.g. Ali iPhone"></label><datalist id="acDL">'+devs.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'+
+  '<label><span>Opening balance (Rs)<span class="opt"> · what is in it today, before any entry</span></span><input name="op" type="number" step="0.01" inputmode="decimal" value="'+esc(a.opening||'')+'"></label>'+
+  '<label><span>Note<span class="opt"> · optional, e.g. account number</span></span><input name="no" value="'+esc(a.note)+'"></label>'+
+  (n?'':'<button type="button" class="danger" id="acDel" style="justify-self:start">'+(a.active?'Remove account':'Bring back account')+'</button>'),
+ function(f){if(!f.get('n').trim()){toast('Enter the account name.','err');return false}
+  return call('saveAccount',{id:n?'':a.id,name:f.get('n'),kind:K,device:K==='staff'?f.get('dv'):'',opening:f.get('op'),note:f.get('no')}).then(function(r){toast(n?'Account added':'Changes saved');return r})},n?'Add account':'Save changes');
+ var g=function(x){return dl.querySelector('[name='+x+']')};
+ function upd(){$('acK').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.k===K?'true':'false')});$('acDF').hidden=K!=='staff';$('acNL').textContent=K==='staff'?'Staff name':'Account name';g('n').placeholder=K==='staff'?'e.g. Ali petty cash':'e.g. Meezan Bank'}
+ $('acK').onclick=function(e){var b=e.target.closest('[data-k]');if(b){K=b.dataset.k;upd()}};upd();
+ if(!n)$('acDel').onclick=function(){if(!a.active){busy(this,call('deleteAccount',a.id,true)).then(function(r){set(r);close();toast(a.name+' is back')},function(){});return}
+  confirmBox('Remove '+a.name+'? '+(a.count?'Its '+a.count+' entr'+(a.count===1?'y stays':'ies stay')+' in the records, and it no longer shows in the lists.':'It has no entries, so it is deleted.'),function(){return call('deleteAccount',a.id).then(function(r){toast(a.name+' removed');setTimeout(function(){go('cash')},50);return r})},'Remove')}}
+function moveDialog(c){var n=!c||!c.moveId;var m=n?{date:D.today,from:'',to:AID||'',amount:'',note:'',ref:''}:{id:c.moveId,date:c.date,from:c.from,to:c.to,amount:c.amount,note:c.note,ref:c.ref};
+ if(n&&m.from===m.to)m.to=(accts()[0]||{}).id||'';
+ var dl=dialog('<h3>'+(n?'Move money':'Edit money moved')+'</h3><p class="mute sm" style="margin:0">For example: cash put into the bank, money taken out of the bank, or petty cash given to staff.</p>'+
+  '<label>From<select name="fr">'+acctOpts(m.from)+'</select></label><label>To<select name="to">'+acctOpts(m.to)+'</select></label>'+
+  '<div class="two st"><label class="amt-in">Amount (Rs)<input name="a" type="number" min="1" step="0.01" inputmode="decimal" required value="'+esc(m.amount||'')+'"></label><label>Date<input name="dt" type="date" value="'+esc(m.date)+'"></label></div>'+
+  '<div class="two st"><label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(m.note)+'" placeholder="e.g. ATM, petty cash for January"></label><label><span>Reference<span class="opt"> · optional</span></span><input name="rf" value="'+esc(m.ref)+'" autocomplete="off"></label></div><p class="after" id="mvAfter"></p>'+
+  (n?'':'<button type="button" class="danger" id="mvDel" style="justify-self:start">Delete entry</button>'),
+ function(f){if(f.get('fr')===f.get('to')){toast('Choose two different places.','err');return false}if(!(+f.get('a')>0)){toast('Enter the amount.','err');return false}
+  return call('saveMove',{id:n?'':m.id,from:f.get('fr'),to:f.get('to'),amount:f.get('a'),date:f.get('dt'),note:f.get('no'),ref:f.get('rf')}).then(function(r){toast(n?'Money moved':'Changes saved');return r})},n?'Move':'Save changes');
+ var g=function(x){return dl.querySelector('[name='+x+']')};
+ function upd(){var a=+g('a').value||0,fr=g('fr').value,to=g('to').value,back=n?0:m.amount;
+  var bf=Math.round((acctBal(fr)+(!n&&m.from===fr?back:0)-a)*100)/100,bt=Math.round((acctBal(to)-(!n&&m.to===to?back:0)+a)*100)/100;
+  $('mvAfter').innerHTML=fr===to?'<span class="rout">From and To are the same.</span>':a?esc(acctName(fr))+' after this: <b'+(bf<0?' class="rout"':'')+'>'+(bf<0?'−':'')+rs2(Math.abs(bf))+'</b> · '+esc(acctName(to))+': <b>'+rs2(bt)+'</b>':''}
+ ['a'].forEach(function(k){g(k).addEventListener('input',upd)});g('fr').addEventListener('change',upd);g('to').addEventListener('change',upd);upd();
+ if(!n)$('mvDel').onclick=function(){confirmBox('Delete this entry: '+rs2(m.amount)+' from '+acctName(m.from)+' to '+acctName(m.to)+'?',function(){return call('deleteMove',m.id).then(function(r){toast('Entry deleted');return r})},'Delete')}}
+
+function cashDialog(type,c,preAcct){var n=!c;c=c||{type:type,date:D.today,amount:'',category:'',party:'',method:'Cash',note:'',receiptUrl:'',ref:'',currency:preAcct?'PKR':CUR,account:preAcct!==undefined?preAcct:((myStaff()||{}).id||'')};var aT=!n||preAcct!==undefined;type=c.type;var pf,sure=false,over=false,K=c.currency||'PKR';
  var inn=type==='in',cats=cashCats(),lastIn=curCash(K).find(function(x){return x.type==='in'&&x.source==='cash'})||(D.cash||[]).find(function(x){return x.type==='in'&&x.source==='cash'});
  if(n&&inn)c.party=lastIn?lastIn.party:'';
  var meth=['Cash','Online transfer','Bank deposit','JazzCash','Easypaisa','Cheque'];if(c.method&&meth.indexOf(c.method)<0)meth.push(c.method);
@@ -812,6 +927,7 @@ function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',cate
    '<label><span>Paid to<span class="opt"> · optional</span></span><input name="p" list="parL" value="'+esc(c.party)+'" placeholder="e.g. shop, rickshaw, person" autocomplete="off"></label>')+
   '<datalist id="parL">'+parties.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'+
   '<div class="two st"><label>'+(inn?'Received by':'Paid by')+'<select name="m">'+meth.map(function(x){return '<option'+(x===c.method?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label><label><span>Note<span class="opt"> · optional</span></span><input name="o" value="'+esc(c.note)+'"></label></div>'+
+  '<label id="cAcF"><span id="cAcL">'+(inn?'Received in':'Paid from')+'</span><select name="ac">'+acctOpts(c.account||'')+'</select></label>'+
   '<label id="cRefF"><span>Reference / transaction ID<span class="opt"> · optional</span></span><input name="rf" value="'+esc(c.ref||'')+'" autocomplete="off" placeholder="e.g. TID 4815162342"></label>'+
   '<div id="cRc"></div><p class="after" id="cAfter"></p>'+
   (n?'':'<button type="button" class="danger" id="cDel" style="justify-self:start">Delete entry</button>'),
@@ -819,17 +935,48 @@ function cashDialog(type,c){var n=!c;c=c||{type:type,date:D.today,amount:'',cate
   if(!inn&&!cat){toast('Choose what the money was spent on.','err');return false}
   if(over&&!sure){sure=true;$('dOk').textContent='Save anyway';var w=$('kAfter')||$('cAfter');if(w)w.scrollIntoView({block:'center',behavior:'smooth'});return false}
   var bank=BANK(f.get('m')),keep=bank||!inn;
-  return call('saveCash',{id:n?'':c.id,type:type,currency:K,amount:f.get('a'),date:f.get('dt'),category:cat,party:f.get('p'),method:f.get('m'),note:f.get('o'),ref:bank?f.get('rf'):'',receipt:keep?pf.photo:'',removeReceipt:pf.rm||(!keep&&!!c.receiptUrl)})
+  var ac=K==='PKR'?f.get('ac')||'':'';rememberAcct(ac);
+  return call('saveCash',{id:n?'':c.id,type:type,currency:K,account:ac,amount:f.get('a'),date:f.get('dt'),category:cat,party:f.get('p'),method:f.get('m'),note:f.get('o'),ref:bank?f.get('rf'):'',receipt:keep?pf.photo:'',removeReceipt:pf.rm||(!keep&&!!c.receiptUrl)})
    .then(function(r){setCur(K);toast(n?(inn?'Money received saved':'Spending saved'):'Entry updated');return r})},n?'Save':'Save changes');
  var g=function(x){return dl.querySelector('[name='+x+']')};
- function after(){var a=+g('a').value||0,b=cashBal(K)+(n||(c.currency||'PKR')!==K?0:(inn?-c.amount:c.amount)),x=Math.round((b+(inn?a:-a))*100)/100;
-  over=!inn&&a>0&&overWarn($('cAfter'),x,K);if(!over){$('cAfter').textContent=a?(K==='ALIPAY'?'Alipay balance':K==='RMB'?'RMB cash in hand':'Cash in hand')+' after this: '+rs2(x,K):'';if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}
+ function after(){var hasA=K==='PKR'&&accts().length>0||!!c.account;$('cAcF').hidden=!hasA;var ac=hasA&&K==='PKR'?g('ac').value:'';
+  var a=+g('a').value||0,b=(ac?acctBal(ac):cashBal(K))+(n||(c.currency||'PKR')!==K||(c.account||'')!==ac?0:(inn?-c.amount:c.amount)),x=Math.round((b+(inn?a:-a))*100)/100;
+  over=!inn&&a>0&&!(ac&&acct(ac)&&acct(ac).kind==='bank')&&overWarn($('cAfter'),x,K);if(!over){$('cAfter').textContent=a?(ac?acctName(ac)+' after this: '+(x<0?'−':'')+rs2(Math.abs(x)):(K==='ALIPAY'?'Alipay balance':K==='RMB'?'RMB cash in hand':'Cash in hand')+' after this: '+rs2(x,K)):'';if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}
   var bank=BANK(g('m').value);$('cRefF').hidden=!bank;$('cRc').hidden=inn&&!bank;if(pf)pf.draw()}
  pf=proofBox($('cRc'),c.receiptUrl,function(){return {what:BANK(g('m').value)?'Screenshot of the transaction':'Receipt photo'}});
- g('a').addEventListener('input',after);g('m').addEventListener('change',after);
+ g('a').addEventListener('input',after);g('m').addEventListener('change',function(){if(!aT){var bk=BANK(this.value)&&this.value!=='Cheque',my=myStaff();g('ac').value=bk?lastBank():(my?my.id:'')}after()});g('ac').addEventListener('change',function(){aT=true;after()});
  $('dCur').addEventListener('click',function(ev){var b=ev.target.closest('[data-cur]');if(!b)return;K=b.dataset.cur;this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')});$('cAU').textContent=UNIT(K);after()});after();
  if(!inn)g('c').addEventListener('change',function(){$('cNewF').hidden=this.value!=='+';if(this.value==='+')g('cn').focus()});
  if(!n)$('cDel').onclick=function(){confirmBox('Delete '+(inn?'money received':'spending')+' of '+rs2(c.amount,K)+' on '+fd(c.date)+'?'+(c.receiptUrl?' Its receipt photo goes to the Drive bin.':''),function(){return call('deleteCash',c.id).then(function(r){toast('Entry deleted');return r})},'Delete')}}
+/* ---------- payment receipt: a picture to send on WhatsApp ---------- */
+function receiptBal(p,e){var C=e.currency||p.currency||'PKR',L=(D.khata||[]).filter(function(x){return x.personId===p.id&&(x.currency||p.currency)===C});
+ L.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(b.opening?1:0)-(a.opening?1:0)||(a.at||0)-(b.at||0)});
+ var b=0;for(var i=0;i<L.length;i++){b+=L[i].type==='gave'?L[i].amount:-L[i].amount;if(L[i].id===e.id||(e.grp&&L[i].grp===e.grp&&!L.slice(i+1).some(function(y){return y.grp===e.grp})))break}
+ return {C:C,b:Math.round(b*100)/100}}
+function receiptCanvas(p,e){var S=D.settings||{},W=900,H=440+(3+(e.fx>0?1:0)+(e.note?1:0))*84+330,cv=document.createElement('canvas'),x=cv.getContext('2d'),F='-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif';cv.width=W;cv.height=H;
+ var paid=e.fx>0?rs2(e.fx,e.fxIn||'RMB'):e.grp?rs2((D.khata||[]).filter(function(y){return y.grp===e.grp}).reduce(function(s,y){return s+(y.fx>0?y.fx:y.amount)},0),e.fxIn||'RMB'):rs2(e.amount,e.currency||p.currency),B=receiptBal(p,e);
+ x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+ x.fillStyle='#000';x.beginPath();x.roundRect?x.roundRect(64,64,76,76,20):x.rect(64,64,76,76);x.fill();x.fillStyle='#fff';x.font='800 44px '+F;x.textAlign='center';x.textBaseline='middle';x.fillText((S.name||'SMT').trim().charAt(0).toUpperCase(),102,104);
+ x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#000';x.font='700 34px '+F;x.fillText(S.name||'SMT',160,96);x.fillStyle='#6e6e73';x.font='400 24px '+F;x.fillText([S.phone,S.address].filter(Boolean).join('  ·  ').slice(0,60)||'Payment receipt',160,132);
+ x.fillStyle='#6e6e73';x.font='500 28px '+F;x.fillText('Payment received',64,250);
+ x.fillStyle='#1f7a4d';x.font='800 88px '+F;x.fillText(paid,64,350);
+ var rows=[['From',p.name],['Date',fd(e.date)],['Paid by',[e.method||'Cash',e.ref?'Ref '+e.ref:''].filter(Boolean).join(' · ')]];
+ if(e.fx>0)rows.push(['Counted as',rs2(e.amount,'PKR')+' at '+(+e.rate)]);if(e.note)rows.push(['Note',e.note]);
+ var y=440;x.strokeStyle='#e5e5ea';x.lineWidth=2;
+ rows.forEach(function(r){x.beginPath();x.moveTo(64,y-46);x.lineTo(W-64,y-46);x.stroke();x.fillStyle='#6e6e73';x.font='400 28px '+F;x.fillText(r[0],64,y);x.fillStyle='#000';x.font='600 30px '+F;x.textAlign='right';x.fillText(String(r[1]).slice(0,40),W-64,y);x.textAlign='left';y+=84});
+ x.beginPath();x.moveTo(64,y-46);x.lineTo(W-64,y-46);x.stroke();
+ y+=40;x.fillStyle='#f2f2f7';x.beginPath();x.roundRect?x.roundRect(64,y-70,W-128,150,28):x.rect(64,y-70,W-128,150);x.fill();
+ x.fillStyle='#6e6e73';x.font='500 26px '+F;x.fillText(B.b>0?'Left to pay after this':B.b<0?'Advance with us after this':'Balance after this',100,y-14);
+ x.fillStyle=B.b>0?'#c4261d':'#1f7a4d';x.font='800 48px '+F;x.fillText(B.b?rs2(Math.abs(B.b),B.C):'Settled',100,y+50);
+ x.fillStyle='#6e6e73';x.font='400 24px '+F;x.textAlign='center';x.fillText('Thank you',W/2,H-90);x.fillText('Made with SMT Ledger · '+fd(D.today),W/2,H-52);x.textAlign='left';
+ return cv}
+function receiptDialog(p,e){var cv=receiptCanvas(p,e),url=cv.toDataURL('image/png'),name='Receipt '+p.name.replace(/[^\w ]+/g,'')+' '+e.date+'.png';
+ dialog('<h3>Payment receipt</h3><img src="'+url+'" alt="Payment receipt for '+esc(p.name)+'" style="width:100%;border-radius:14px;border:1px solid var(--line)">'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pri" id="rcS">'+ic('wa')+'Share</button><button type="button" id="rcC">Copy picture</button><a class="btn" id="rcD" download="'+esc(name)+'" href="'+url+'">Download</a></div>'+
+  '<p class="mute sm" style="margin:0">Share opens WhatsApp and other apps on the phone. On a computer, use Copy picture and paste it in WhatsApp Web.</p>',function(){return true},'Done',true);
+ cv.toBlob(function(bl){var file=new File([bl],name,{type:'image/png'});
+  $('rcS').onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Payment receipt'}).catch(function(){});else toast('Sharing a picture does not work here. Use Copy picture or Download.','err')};
+  $('rcC').onclick=function(){try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(function(){toast('Picture copied')},function(){toast('Copying is blocked here. Use Download.','err')})}catch(x){toast('Copying is blocked here. Use Download.','err')}}},'image/png')}
 /* shrinks a photo in the phone before upload: longest side max px, JPEG quality q (about 150–250 KB) */
 function shrink(file,max,q){return new Promise(function(res,rej){var rd=new FileReader();rd.onerror=rej;rd.onload=function(){var im=new Image();im.onerror=rej;im.onload=function(){
  var s=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),cv=document.createElement('canvas');cv.width=w;cv.height=h;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);res(cv.toDataURL('image/jpeg',q))};im.src=rd.result};rd.readAsDataURL(file)})}
@@ -1026,17 +1173,19 @@ function payDialog(e){var w=worker(WID),n=!e;e=e||{date:D.today,amount:'',method
   '<label>Paid by<select name="m">'+meth.map(function(x){return '<option'+(x===(e.method||'Cash')?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
   '<label id="pyRefF"><span>Reference / transaction ID<span class="opt"> · optional</span></span><input name="rf" value="'+esc(e.ref||'')+'" autocomplete="off"></label>'+
   '<label><span>Note<span class="opt"> · optional</span></span><input name="no" value="'+esc(e.note)+'" placeholder="e.g. for batch 3, advance"></label>'+
-  '<label class="chk"><input type="checkbox" name="ic"'+(e.inCash?' checked':'')+'> <span>Take it from the cash book</span></label><p class="after" id="pyAfter"></p>'+
+  '<label class="chk"><input type="checkbox" name="ic"'+(e.inCash?' checked':'')+'> <span>'+(accts().length?'Take it from cash or an account':'Take it from the cash book')+'</span></label>'+
+  '<label id="pyAcF" hidden>Taken from<select name="ac">'+acctOpts(e.account||'')+'</select></label><p class="after" id="pyAfter"></p>'+
   (n?'':'<button type="button" class="danger" id="pyDel" style="justify-self:start">Delete payment</button>'),
  function(f){if(over&&!sure){sure=true;$('dOk').textContent='Save anyway';return false}
-  return call('saveLabourPay',{id:n?'':e.id,workerId:w.id,amount:f.get('a'),date:f.get('dt'),method:f.get('m'),note:f.get('no'),inCash:!!f.get('ic'),ref:BANK(f.get('m'))?f.get('rf'):''})
-  .then(function(r){toast(n?'Saved · paid '+w.name:'Payment updated');return r})},n?'Save':'Save changes');
+  return call('saveLabourPay',{id:n?'':e.id,workerId:w.id,amount:f.get('a'),date:f.get('dt'),method:f.get('m'),note:f.get('no'),inCash:!!f.get('ic'),account:!$('pyAcF').hidden?(rememberAcct(f.get('ac')),f.get('ac')):'',ref:BANK(f.get('m'))?f.get('rf'):''})
+  .then(function(r){toast(n?'Saved · paid '+w.name:'Payment updated');return r})},n?'Save':'Save changes');var acT=!n;
  var g=function(x){return dl.querySelector('[name='+x+']')};
  function upd(){var a=+g('a').value||0,b=Math.round((due-a)*100)/100;$('pyRefF').hidden=!BANK(g('m').value);
-  var cb=cashBal('PKR')+(n||!e.inCash?0:e.amount),cx=Math.round((cb-a)*100)/100;
-  over=g('ic').checked&&a>0&&overWarn($('pyAfter'),cx,'PKR');
+  var hasA=accts().length>0||!!e.account;if(hasA&&!acT)g('ac').value=BANK(g('m').value)&&g('m').value!=='Cheque'?lastBank():'';$('pyAcF').hidden=!(hasA&&g('ic').checked);var pac=!$('pyAcF').hidden?g('ac').value:'';
+  var cb=acctBal(pac)+(n||!e.inCash||(e.account||'')!==pac?0:e.amount),cx=Math.round((cb-a)*100)/100;
+  over=g('ic').checked&&a>0&&!(pac&&acct(pac).kind==='bank')&&overWarn($('pyAfter'),cx,'PKR');
   if(!over){$('pyAfter').textContent=a?w.name+' after this: '+wTxt(b).toLowerCase()+(b?' '+rs2(Math.abs(b)):''):'';if(sure){sure=false;$('dOk').textContent=n?'Save':'Save changes'}}}
- ['a'].forEach(function(k){g(k).addEventListener('input',upd)});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);
+ ['a'].forEach(function(k){g(k).addEventListener('input',upd)});g('m').addEventListener('change',upd);g('ic').addEventListener('change',upd);g('ac').addEventListener('change',function(){acT=true;upd()});
  if($('pyF'))$('pyF').onclick=function(){g('a').value=due;upd()};upd();
  if(!n)$('pyDel').onclick=function(){confirmBox('Delete this payment of '+rs2(e.amount)+' on '+fd(e.date)+'?',function(){return call('deleteLabour',e.id).then(function(r){toast('Payment deleted');return r})},'Delete')}}
 
