@@ -189,6 +189,7 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
  #kKpi .kpi:not(:first-child) small{display:none}
  #kKpi .kpi span{font-size:12px}
 }
+.bal .owe .lbl,.bal .owe .big{color:var(--bad)}.bal .owe .lbl b{font-weight:700}
 .bal .done .lbl{color:var(--ok)}.bal .done .big{color:var(--ok)}
 .jcard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px}
 .jcard .jk{flex:1;min-width:150px}.jcard .jk span{display:block;font-size:13px;color:var(--mute)}.jcard .jk b{font:700 24px/30px var(--sysd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -620,6 +621,8 @@ function pinDialog(change){dialog('<h3>'+(change?'Change PIN':'Turn on app lock'
 function person(id){return (D.people||[]).find(function(p){return p.id===id})}
 function waNum(p){var d=String(p||'').replace(/\D/g,'');if(/^03\d{9}$/.test(d))d='92'+d.slice(1);else if(/^3\d{9}$/.test(d))d='92'+d;return d}
 function balTxt(b){return b>0?'Left to pay':b<0?'You owe them':'Settled'}
+/* the running balance under an entry: what they owe, or (in red) what you owe them */
+function balSpan(b,C){b=Math.round((+b||0)*100)/100;return b<0?'<span class="rout">You owe '+rs2(-b,C)+'</span>':b>0?'<span>Bal '+rs2(b,C)+'</span>':'<span class="gin">Settled</span>'}
 
 /* ================= KHATA ================= */
 function owes(p){return CURS.some(function(C){return p.bal[C]>0})}
@@ -635,7 +638,7 @@ function renderKhata(){var P=D.people||[],act=P.filter(function(p){return p.acti
   (KF==='all'||(KF==='due'?owes(p):!owes(p)))}).sort(function(a,b){return KF==='due'?(b.bal.PKR-a.bal.PKR)||(b.bal.RMB-a.bal.RMB)||(b.bal.ALIPAY-a.bal.ALIPAY):(b.last||'')<(a.last||'')?-1:(b.last||'')>(a.last||'')?1:a.name.localeCompare(b.name)});
  $('kList').innerHTML=L.length?L.map(function(p){var nz=p.curs.filter(function(C){return p.bal[C]}),sg=nz.map(function(C){return balTxt(p.bal[C])}).filter(function(x,i,a){return a.indexOf(x)===i});
   return '<div class="row" data-p="'+esc(p.id)+'" tabindex="0"><div class="av">'+esc(initials(p.name))+'</div><div class="grow"><b>'+esc(p.name)+'</b><span>'+esc([p.last?'Last entry '+fds(p.last):'No entries yet',p.phone].filter(Boolean).join(' · '))+'</span></div>'+
-   '<div class="amt">'+(nz.length?nz.map(function(C){return '<b>'+(sg.length>1&&p.bal[C]<0?'−':'')+rs2(Math.abs(p.bal[C]),C)+'</b>'}).join('')+'<span>'+(sg.length>1?'Left to pay / you owe':sg[0])+'</span>':'<b><span style="font-size:15px;color:var(--ok)">Settled</span></b>')+'</div></div>'}).join('')
+   '<div class="amt">'+(nz.length?nz.map(function(C){return '<b'+(p.bal[C]<0?' class="rout"':'')+'>'+rs2(Math.abs(p.bal[C]),C)+'</b>'}).join('')+'<span'+(sg.length===1&&p.bal[nz[0]]<0?' class="rout"':'')+'>'+(sg.length>1?'Left to pay / <span class="rout">you owe them</span>':sg[0])+'</span>':'<b><span style="font-size:15px;color:var(--ok)">Settled</span></b>')+'</div></div>'}).join('')
   :P.length?empty('people',SHOWARCH?'No archived people':'Nobody here',q?'Try another name.':KF==='due'?'Nobody owes you anything right now.':'Nothing matches this filter.')
   :empty('people','No one here yet','Add the first person who owes you money.','<button class="pri" data-kadd="1">'+ic('plus')+'Add person</button>');
  var na=P.filter(function(p){return !p.active}).length;$('kArch').hidden=!na&&!SHOWARCH;$('kArch').textContent=SHOWARCH?'‹ Back to active people':'Show archived ('+na+')'}
@@ -685,15 +688,15 @@ function renderPerson(){var p=person(PID);if(!p){go('khata');return}
   '<div class="acts">'+(owes(p)?'<button class="sm" id="pWa">'+ic('wa')+'Reminder</button>':'')+'<button class="sm" id="pSt">'+ic('file')+'Statement</button><button class="sm" id="pEd">'+ic('edit')+'Edit</button>'+(p.active?'':'<button class="sm" id="pRes">Restore</button>')+'</div>';
  // one balance: big figure + given/paid back. Two balances (PKR and RMB): one block for each.
  $('pBal').className='card bal'+(two?' bal2':'');
- $('pBal').innerHTML=two?p.curs.map(function(K){var b=p.bal[K];return '<div class="bcur'+(b?'':' done')+'"><div class="lbl">'+CNAME[K]+(b?' · '+balTxt(b).toLowerCase():'')+'</div><div class="big">'+(b?rs2(Math.abs(b),K):'Settled')+'</div><small class="mute">Given '+rs(p.gaveBy[K],K)+' · Paid back '+rs(p.gotBy[K],K)+'</small></div>'}).join(''):
-  '<div'+(p.bal[C]?'':' class="done"')+'><div class="lbl">'+(p.bal[C]?balTxt(p.bal[C]):CNAME[C])+'</div><div class="big">'+(p.bal[C]?rs2(Math.abs(p.bal[C]),C):'Settled')+'</div></div>'+
+ $('pBal').innerHTML=two?p.curs.map(function(K){var b=p.bal[K];return '<div class="bcur'+(b?b<0?' owe':'':' done')+'"><div class="lbl">'+CNAME[K]+(b?' · '+(b<0?'<b>you owe them</b>':balTxt(b).toLowerCase()):'')+'</div><div class="big">'+(b?rs2(Math.abs(b),K):'Settled')+'</div><small class="mute">Given '+rs(p.gaveBy[K],K)+' · Paid back '+rs(p.gotBy[K],K)+'</small></div>'}).join(''):
+  '<div'+(p.bal[C]?p.bal[C]<0?' class="owe"':'':' class="done"')+'><div class="lbl">'+(p.bal[C]?p.bal[C]<0?'<b>You owe them</b>':balTxt(p.bal[C]):CNAME[C])+'</div><div class="big">'+(p.bal[C]?rs2(Math.abs(p.bal[C]),C):'Settled')+'</div></div>'+
   '<div class="split"><div><span class="lbl">Given</span><b class="rout">'+rs2(p.gaveBy[C],C)+'</b></div><div><span class="lbl">Paid back</span><b class="gin">'+rs2(p.gotBy[C],C)+'</b></div></div>';
  // running balance, oldest first, then show newest first
  var asc=E.slice().reverse(),bal={PKR:0,RMB:0,ALIPAY:0},BAL={};asc.forEach(function(e){var K=e.currency||C;bal[K]+=e.type==='gave'?e.amount:-e.amount;BAL[e.id]=Math.round(bal[K]*100)/100});
  var last='';
  $('pList').innerHTML=E.length?E.map(function(e){var h=e.date!==last?'<div class="dhead">'+esc(dayHead(e.date))+'</div>':'';last=e.date;var g=e.type==='gave';
   return h+'<div class="row" data-k="'+esc(e.id)+'" tabindex="0"><div class="av '+(g?'out':'in')+'">'+ic(g?'up':'down')+'</div><div class="grow"><b>'+(g?'Given':'Paid back')+(two&&!e.fx?' <span class="chip cur">'+CSEG[e.currency||C]+'</span>':'')+(e.fx>0?' <span class="chip cur">'+CSEG[e.fxIn||'RMB']+' → Rs</span>':'')+(e.grp?' <span class="chip cur">Split</span>':'')+'</b><span>'+esc([fxTxt(e),e.note,e.method&&e.method!=='Cash'?e.method:'',e.ref?'Ref '+e.ref:''].filter(Boolean).join(' · ')||(g?'Given':'Payment'))+'</span>'+(e.inCash||e.proofUrl?'<div class="chips">'+(e.inCash?'<span class="chip">In cash book</span>':'')+(e.proofUrl?'<a class="chip" href="'+esc(e.proofUrl)+'" target="_blank" rel="noopener" data-rc="1">Screenshot</a>':'')+'</div>':'')+'</div>'+
-   '<div class="amt"><b class="'+(g?'rout':'gin')+'">'+rs2(e.amount,e.currency||C)+'</b><span>Bal '+rs2(BAL[e.id],e.currency||C)+'</span></div></div>'}).join('')
+   '<div class="amt"><b class="'+(g?'rout':'gin')+'">'+rs2(e.amount,e.currency||C)+'</b>'+balSpan(BAL[e.id],e.currency||C)+'</div></div>'}).join('')
   :empty('book','No entries yet','Tap "Gave" when you give money or goods on credit, and "Got payment" when they pay you back.');
  if($('pWa'))$('pWa').onclick=function(){reminderDialog(p)};
  function remText(){return (D.settings.reminder||'').replace(/\{name\}/g,p.name).replace(/\{amount\}/g,p.curs.filter(function(K){return p.bal[K]>0}).map(function(K){return rs2(p.bal[K],K)}).join(' and ')).replace(/\{business\}/g,D.settings.name).replace(/\{date\}/g,fd(D.today))}
