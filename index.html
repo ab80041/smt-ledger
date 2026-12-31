@@ -202,6 +202,12 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
 html.viewonly :is(#kDues,#kAdd,#kNew,#pGave,#pGot,#pEd,#pDel,#pWa,#pSt,#pRes,#cSt,#cIn,#cOut,#aMove,#aAdd,#aEd,#aIn,#aOut,#lRates,#lAdd,#wWork,#wPay,#wSt,#wEd,#wDel,#wRes,#wJg,#wJb,#sigX,#sigF,#catA,#catN,#bkCard,.gg,#sBiz button,#sRem button,#catL button,#binL [data-rs],[data-cadd],[data-ladd],#dOk,#dlg .danger,#dlg .fullpay){display:none!important}
 html.viewonly #dX{display:inline-flex!important}html.viewonly #sBiz input,html.viewonly #sRem textarea,html.viewonly #sRem input{pointer-events:none;opacity:.7}
 .calcbar{display:flex;gap:6px;margin:-4px 0 0}.calcbar button{flex:1;min-height:40px;padding:0;font-size:20px;font-weight:600;background:var(--soft);border-radius:12px}.calcbar button[data-op="="]{background:var(--ink);color:var(--card)}
+/* list rows sit inside their card: the highlight on hover / tap is rounded and follows the card's shape */
+.card.flush{padding:6px}
+.card.flush .row{border-radius:14px;padding-left:14px;padding-right:14px}
+.card.flush .row+.row::before{left:66px;right:14px}
+.card.flush .row:hover::before,.card.flush .row:hover+.row::before,.card.flush .row:active::before,.card.flush .row:active+.row::before{border-top-color:transparent}
+.card.flush .dhead{padding-left:14px;padding-right:14px}
 .sumline{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:0 2px 10px}.sumline:empty{display:none}.sumline b{color:var(--ink);font-weight:600}
 
 /* list rows */
@@ -334,8 +340,8 @@ a.chip{color:var(--info);background:var(--infoS)}
 
 <div id="app" hidden>
  <header class="hdr"><div class="wrap hrow">
-  <button type="button" class="brand" id="bHome" aria-label="Go to Khata (home)"><span class="mk" id="bMk">S</span><b id="bName">SMT</b><span>Ledger</span></button>
-  <nav class="dnav" id="nav"><button data-v="khata">Khata</button><button data-v="cash">Cash book</button><button data-v="labour">Labour</button><button data-v="settings">Settings</button></nav>
+  <button type="button" class="brand" id="bHome" aria-label="Go to Ledger (home)"><span class="mk" id="bMk">S</span><b id="bName">SMT</b><span>Ledger</span></button>
+  <nav class="dnav" id="nav"><button data-v="khata">Ledger</button><button data-v="cash">Cash book</button><button data-v="labour">Labour</button><button data-v="settings">Settings</button></nav>
   <button class="syncp" id="syncP" hidden></button>
   <button class="ico ghost" id="reload" aria-label="Refresh"><svg class="i"><use href="#i-sync"/></svg></button>
  </div></header>
@@ -343,7 +349,7 @@ a.chip{color:var(--info);background:var(--infoS)}
  <main class="wrap">
   <!-- KHATA: everyone and what they owe -->
   <section class="view" id="v-khata">
-   <div class="head"><div><h2>Khata</h2><p class="mute sm">Money people owe you and what they paid back.</p></div>
+   <div class="head"><div><h2>Ledger</h2><p class="mute sm">Money people owe you and what they paid back.</p></div>
     <div class="acts"><button id="kDues"><svg class="i"><use href="#i-file"/></svg>Dues list</button><button id="kAdd"><svg class="i"><use href="#i-people"/></svg>Add person</button><button class="pri" id="kNew"><svg class="i"><use href="#i-plus"/></svg>New entry</button></div></div>
    <div class="kpis" id="kKpi"></div>
    <div class="tools"><input id="kQ" type="search" placeholder="Search name or phone" aria-label="Search people">
@@ -354,7 +360,7 @@ a.chip{color:var(--info);background:var(--infoS)}
 
   <!-- ONE PERSON'S KHATA -->
   <section class="view" id="v-person">
-   <button class="back" id="pBack"><svg class="i"><use href="#i-back"/></svg>Khata</button>
+   <button class="back" id="pBack"><svg class="i"><use href="#i-back"/></svg>Ledger</button>
    <div class="phead" id="pHead"></div>
    <div class="cards">
     <div class="card bal" id="pBal"></div>
@@ -428,7 +434,7 @@ a.chip{color:var(--info);background:var(--infoS)}
  </main>
 
  <nav class="bnav" id="bnav">
-  <button data-v="khata"><svg class="i"><use href="#i-book"/></svg>Khata</button>
+  <button data-v="khata"><svg class="i"><use href="#i-book"/></svg>Ledger</button>
   <button data-v="cash"><svg class="i"><use href="#i-wallet"/></svg>Cash book</button>
   <button data-v="labour"><svg class="i"><use href="#i-box"/></svg>Labour</button>
   <button data-v="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
@@ -676,7 +682,7 @@ function personDialog(p){var n=!p;p=p||{name:'',phone:'',note:'',currency:'PKR'}
 function renderPerson(){var p=person(PID);if(!p){go('khata');return}
  var E=(D.khata||[]).filter(function(e){return e.personId===p.id}),C=p.currency,two=p.curs.length>1;
  $('pHead').innerHTML='<div class="av">'+esc(initials(p.name))+'</div><div class="grow"><h2>'+esc(p.name)+'</h2><span class="mute sm">'+(p.phone?'<a href="tel:'+esc(p.phone.replace(/[^\d+]/g,''))+'">'+esc(p.phone)+'</a>':'No phone')+(p.note?' · '+esc(p.note):'')+(!two&&C!=='PKR'?' · khata in '+CNAME[C]:'')+(p.active?'':' · archived')+'</span></div>'+
-  '<div class="acts">'+(owes(p)&&p.phone?'<button class="sm" id="pWa">'+ic('wa')+'Reminder</button>':'')+'<button class="sm" id="pSt">'+ic('file')+'Statement</button><button class="sm" id="pEd">'+ic('edit')+'Edit</button>'+(p.active?'':'<button class="sm" id="pRes">Restore</button>')+'</div>';
+  '<div class="acts">'+(owes(p)?'<button class="sm" id="pWa">'+ic('wa')+'Reminder</button>':'')+'<button class="sm" id="pSt">'+ic('file')+'Statement</button><button class="sm" id="pEd">'+ic('edit')+'Edit</button>'+(p.active?'':'<button class="sm" id="pRes">Restore</button>')+'</div>';
  // one balance: big figure + given/paid back. Two balances (PKR and RMB): one block for each.
  $('pBal').className='card bal'+(two?' bal2':'');
  $('pBal').innerHTML=two?p.curs.map(function(K){var b=p.bal[K];return '<div class="bcur'+(b?'':' done')+'"><div class="lbl">'+CNAME[K]+(b?' · '+balTxt(b).toLowerCase():'')+'</div><div class="big">'+(b?rs2(Math.abs(b),K):'Settled')+'</div><small class="mute">Given '+rs(p.gaveBy[K],K)+' · Paid back '+rs(p.gotBy[K],K)+'</small></div>'}).join(''):
@@ -689,8 +695,9 @@ function renderPerson(){var p=person(PID);if(!p){go('khata');return}
   return h+'<div class="row" data-k="'+esc(e.id)+'" tabindex="0"><div class="av '+(g?'out':'in')+'">'+ic(g?'up':'down')+'</div><div class="grow"><b>'+(g?'Given':'Paid back')+(two&&!e.fx?' <span class="chip cur">'+CSEG[e.currency||C]+'</span>':'')+(e.fx>0?' <span class="chip cur">'+CSEG[e.fxIn||'RMB']+' → Rs</span>':'')+(e.grp?' <span class="chip cur">Split</span>':'')+'</b><span>'+esc([fxTxt(e),e.note,e.method&&e.method!=='Cash'?e.method:'',e.ref?'Ref '+e.ref:''].filter(Boolean).join(' · ')||(g?'Given':'Payment'))+'</span>'+(e.inCash||e.proofUrl?'<div class="chips">'+(e.inCash?'<span class="chip">In cash book</span>':'')+(e.proofUrl?'<a class="chip" href="'+esc(e.proofUrl)+'" target="_blank" rel="noopener" data-rc="1">Screenshot</a>':'')+'</div>':'')+'</div>'+
    '<div class="amt"><b class="'+(g?'rout':'gin')+'">'+rs2(e.amount,e.currency||C)+'</b><span>Bal '+rs2(BAL[e.id],e.currency||C)+'</span></div></div>'}).join('')
   :empty('book','No entries yet','Tap "Gave" when you give money or goods on credit, and "Got payment" when they pay you back.');
- if($('pWa'))$('pWa').onclick=function(){var t=(D.settings.reminder||'').replace(/\{name\}/g,p.name).replace(/\{amount\}/g,p.curs.filter(function(K){return p.bal[K]>0}).map(function(K){return rs2(p.bal[K],K)}).join(' and ')).replace(/\{business\}/g,D.settings.name).replace(/\{date\}/g,fd(D.today));
-  window.open('https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(t),'_blank')};
+ if($('pWa'))$('pWa').onclick=function(){reminderDialog(p)};
+ function remText(){return (D.settings.reminder||'').replace(/\{name\}/g,p.name).replace(/\{amount\}/g,p.curs.filter(function(K){return p.bal[K]>0}).map(function(K){return rs2(p.bal[K],K)}).join(' and ')).replace(/\{business\}/g,D.settings.name).replace(/\{date\}/g,fd(D.today))}
+ window.__remText=remText;
  $('pSt').onclick=function(){statementDialog('person',p.id)};
  $('pEd').onclick=function(){personDialog(p)};
  if($('pRes'))$('pRes').onclick=function(){busy(this,call('deletePerson',p.id,true)).then(function(r){set(r);toast(p.name+' restored')},function(){})};
@@ -977,6 +984,39 @@ function receiptDialog(p,e){var cv=receiptCanvas(p,e),url=cv.toDataURL('image/pn
  cv.toBlob(function(bl){var file=new File([bl],name,{type:'image/png'});
   $('rcS').onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Payment receipt'}).catch(function(){});else toast('Sharing a picture does not work here. Use Copy picture or Download.','err')};
   $('rcC').onclick=function(){try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(function(){toast('Picture copied')},function(){toast('Copying is blocked here. Use Download.','err')})}catch(x){toast('Copying is blocked here. Use Download.','err')}}},'image/png')}
+/* ---------- WhatsApp reminder: a picture of what they owe (and the old text message) ---------- */
+function reminderCanvas(p){var S=D.settings||{},W=900,F='-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif';
+ var due=p.curs.filter(function(K){return p.bal[K]>0}),E=(D.khata||[]).filter(function(x){return x.personId===p.id}).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0)});
+ var lastPay=E.find(function(x){return x.type==='got'}),recent=E.slice(0,4);
+ var H=330+due.length*70+150+(lastPay?110:0)+(recent.length?54+recent.length*62:0)+170,cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=W;cv.height=H;
+ var rr=function(X,Y,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h);x.fill()};
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.fillStyle='#000';rr(64,64,76,76,20);x.fillStyle='#fff';x.font='800 44px '+F;x.textAlign='center';x.textBaseline='middle';x.fillText((S.name||'SMT').trim().charAt(0).toUpperCase(),102,104);
+ x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#000';x.font='700 34px '+F;x.fillText(S.name||'SMT',160,96);x.fillStyle='#6e6e73';x.font='400 24px '+F;x.fillText([S.phone,S.address].filter(Boolean).join('  ·  ').slice(0,60)||'Payment reminder',160,132);
+ x.fillStyle='#000';x.font='700 40px '+F;x.fillText('Payment reminder',64,236);
+ x.fillStyle='#6e6e73';x.font='400 28px '+F;x.fillText((p.name+', your balance on '+fd(D.today)).slice(0,52),64,282);
+ var y=316;x.fillStyle='#fdf1f0';rr(64,y,W-128,due.length*70+70,28);
+ x.fillStyle='#6e6e73';x.font='500 26px '+F;x.fillText('Amount to pay',100,y+52);
+ due.forEach(function(K,i){x.fillStyle='#c4261d';x.font='800 '+(i?44:56)+'px '+F;x.fillText(rs2(p.bal[K],K),100,y+52+(i+1)*68)});
+ y+=due.length*70+70+70;
+ x.strokeStyle='#e5e5ea';x.lineWidth=2;
+ if(lastPay){x.fillStyle='#6e6e73';x.font='400 28px '+F;x.fillText('Last payment received',64,y);x.fillStyle='#1f7a4d';x.font='600 32px '+F;x.fillText(rs2(lastPay.fx>0?lastPay.fx:lastPay.amount,lastPay.fx>0?lastPay.fxIn||'RMB':lastPay.currency)+'  on '+fd(lastPay.date),64,y+46);y+=130}
+ if(recent.length){x.fillStyle='#000';x.font='700 28px '+F;x.fillText('Recent entries',64,y);y+=54;
+  recent.forEach(function(r){x.beginPath();x.moveTo(64,y-40);x.lineTo(W-64,y-40);x.stroke();var g=r.type==='gave';
+   x.fillStyle='#6e6e73';x.font='400 26px '+F;x.fillText(fd(r.date),64,y);x.fillStyle='#000';x.fillText((r.opening?'Old balance':g?'Given':'Paid back')+(r.note&&!r.opening?' · '+r.note:'').slice(0,26),270,y);
+   x.fillStyle=g?'#c4261d':'#1f7a4d';x.font='600 26px '+F;x.textAlign='right';x.fillText((g?'':'−')+rs2(r.fx>0?r.fx:r.amount,r.fx>0?r.fxIn||'RMB':r.currency),W-64,y);x.textAlign='left';y+=62})}
+ x.fillStyle='#000';x.font='500 28px '+F;x.textAlign='center';x.fillText('Please clear the amount at your earliest. Thank you.',W/2,H-96);
+ x.fillStyle='#6e6e73';x.font='400 22px '+F;x.fillText('Made with SMT Ledger · '+fd(D.today),W/2,H-52);x.textAlign='left';
+ return cv}
+function reminderDialog(p){var cv=reminderCanvas(p),url=cv.toDataURL('image/png'),name='Reminder '+p.name.replace(/[^\w ]+/g,'')+' '+D.today+'.png',txt=window.__remText?window.__remText():'';
+ dialog('<h3>Reminder · '+esc(p.name)+'</h3><img src="'+url+'" alt="Payment reminder for '+esc(p.name)+'" style="width:100%;border-radius:14px;border:1px solid var(--line)">'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pri" id="rmS">'+ic('wa')+'Share picture</button><button type="button" id="rmC">Copy picture</button><a class="btn" download="'+esc(name)+'" href="'+url+'">Download</a>'+
+  (p.phone?'<button type="button" id="rmT">Send as text</button>':'')+'</div>'+
+  '<p class="mute sm" style="margin:0">Share picture opens WhatsApp and other apps on the phone. On a computer, use Copy picture and paste it in WhatsApp Web'+(p.phone?', or Send as text.':'.')+'</p>',function(){return true},'Done',true);
+ cv.toBlob(function(bl){var file=new File([bl],name,{type:'image/png'});
+  $('rmS').onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Payment reminder'}).catch(function(){});else toast('Sharing a picture does not work here. Use Copy picture or Download.','err')};
+  $('rmC').onclick=function(){try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(function(){toast('Picture copied')},function(){toast('Copying is blocked here. Use Download.','err')})}catch(x){toast('Copying is blocked here. Use Download.','err')}}},'image/png');
+ if($('rmT'))$('rmT').onclick=function(){window.open('https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(txt),'_blank')}}
 /* shrinks a photo in the phone before upload: longest side max px, JPEG quality q (about 150–250 KB) */
 function shrink(file,max,q){return new Promise(function(res,rej){var rd=new FileReader();rd.onerror=rej;rd.onload=function(){var im=new Image();im.onerror=rej;im.onload=function(){
  var s=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),cv=document.createElement('canvas');cv.width=w;cv.height=h;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);res(cv.toDataURL('image/jpeg',q))};im.src=rd.result};rd.readAsDataURL(file)})}
