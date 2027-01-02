@@ -208,6 +208,7 @@
     '#smtLock .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}#smtLock .pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--card,#fff);color:var(--ink,#000);font:500 28px/1 -apple-system,system-ui;cursor:pointer}' +
     '#smtLock .pad button:active{background:var(--soft,#e8e8ed)}#smtLock .pad .t{background:none;font-size:15px;font-weight:600}#smtLock .pad button:focus-visible,#smtLock .lb:focus-visible{outline:3px solid var(--ink,#000);outline-offset:2px}' +
     '#smtLock .lb{border:0;background:none;color:var(--ink,#000);font:600 15px -apple-system,system-ui;min-height:44px;padding:0 12px;cursor:pointer}#smtLock .bio{background:var(--ink,#000);color:var(--card,#fff);border-radius:999px;padding:0 22px}' +
+    '#smtLock .fid{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:260px;height:56px;border:0;border-radius:999px;background:var(--ink,#000);color:var(--card,#fff);font:600 17px -apple-system,system-ui;cursor:pointer}#smtLock .fid svg{width:26px;height:26px}#smtLock .fid:active{opacity:.8}#smtLock .fid:focus-visible{outline:3px solid var(--ink,#000);outline-offset:3px}#smtLock .or{font-size:13px;color:var(--mute,#6e6e73);margin-top:-4px}' +
     '@keyframes smtShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}#smtLock .dots.sh{animation:smtShake .3s}' +
     '@media (prefers-reduced-motion:reduce){#smtLock .dots.sh{animation:none}}';
   document.head.appendChild(st);
@@ -221,15 +222,17 @@
   function show() {
     var c = cfg(); if (!c || box) return; var pin = '';
     box = document.createElement('div'); box.id = 'smtLock'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'SMT Ledger is locked');
-    box.innerHTML = '<div class="lk"><div class="mk">S</div><h2>Enter your PIN</h2><div class="dots" aria-hidden="true"></div><p id="lkM" aria-live="polite"></p>' +
+    box.innerHTML = '<div class="lk"><div class="mk">S</div><h2 id="lkH">Enter your PIN</h2>' +
+      '<button type="button" class="fid" data-k="bio" id="lkBig" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1.2 3.5 1.2 5 0"/></svg>Unlock with Face ID</button><div class="or" id="lkOr" hidden>or enter your PIN</div><div class="dots" aria-hidden="true"></div><p id="lkM" aria-live="polite"></p>' +
       '<div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-k="' + n + '">' + n + '</button>'; }).join('') +
-      '<button type="button" class="t" data-k="bio" id="lkB" hidden aria-label="Use Face ID">Face ID</button><button type="button" data-k="0">0</button><button type="button" class="t" data-k="del" aria-label="Delete last digit">Delete</button></div>' +
+      '<span></span><button type="button" data-k="0">0</button><button type="button" class="t" data-k="del" aria-label="Delete last digit">Delete</button></div>' +
       '<button type="button" class="lb" id="lkF">Forgot PIN?</button></div>';
     document.body.appendChild(box);
     var dots = box.querySelector('.dots'), m = box.querySelector('#lkM');
     function draw() { dots.innerHTML = Array.from({ length: c.len || 4 }, function (x, i) { return '<i class="' + (i < pin.length ? 'f' : '') + '"></i>'; }).join(''); }
-    function bio(auto) { bioCheck(c).then(function () { unlock(); }, function () { m.className = ''; m.textContent = auto ? 'Tap Face ID, or enter your PIN.' : 'Face ID did not work. Enter your PIN.'; }); }
-    if (c.cred) { var b = box.querySelector('#lkB'); b.hidden = false; bioOk().then(function (ok) { b.hidden = !ok; }); }
+    function bio() { m.className = ''; m.textContent = ''; bioCheck(c).then(function () { unlock(); }, function () { m.className = ''; m.textContent = 'Face ID did not work. Tap to try again, or enter your PIN.'; }); }
+    function fid(ok) { box.querySelector('#lkBig').hidden = box.querySelector('#lkOr').hidden = !ok; box.querySelector('#lkH').textContent = ok ? 'SMT Ledger is locked' : 'Enter your PIN'; }
+    if (c.cred) { fid(true); bioOk().then(fid); }
     function key(k) {
       if (k === 'bio') return bio();
       if (Date.now() < waitUntil) { m.className = 'bad'; m.textContent = 'Too many wrong tries. Wait ' + Math.ceil((waitUntil - Date.now()) / 1000) + ' seconds.'; return; }
@@ -260,7 +263,7 @@
       m.textContent = 'Without the PIN, the only way in is to disconnect this phone and connect it again with the web app link and key.' + (w ? ' Your ' + w + ' unsent change(s) are sent first.' : '');
     };
     draw();
-    if (c.cred) bioOk().then(function (ok) { if (ok && !document.hidden) bio(true); });   // try Face ID at once; the button is there if the phone needs a tap
+    // Face ID starts only from a tap on the button: started on its own, iOS first shows its "Sign in… Use Passkey" sheet
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > AFTER) lock();
