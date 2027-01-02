@@ -195,6 +195,7 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:
 .jcard .jk{flex:1;min-width:150px}.jcard .jk span{display:block;font-size:13px;color:var(--mute)}.jcard .jk b{font:700 24px/30px var(--sysd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .jcard .jb{display:flex;gap:8px}.jcard .jb button{min-height:40px;font-size:14px}
 .av.jl{background:var(--soft);color:var(--ink)}
+.fs-n{font-size:13px;color:var(--mute);margin:10px 2px 4px}.fs .row{padding:10px 8px;border-radius:14px}.fs .row:hover{background:var(--soft)}.fs .amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.fs .grow span{white-space:normal}.fs mark{background:#fff3a8;color:inherit;border-radius:3px;padding:0 1px}
 .bin{max-height:56vh;overflow:auto;margin:0}.bin .row{align-items:center}.bin .grow b,.bin .grow span{white-space:normal}
 .pinin{font-size:24px;letter-spacing:.5em;text-align:center}
 .acards{display:grid;gap:10px;padding:16px 18px;margin-bottom:12px}.ahd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ahd>b{flex:1;font-size:16px}.ab{display:flex;gap:6px}
@@ -332,6 +333,7 @@ a.chip{color:var(--info);background:var(--infoS)}
  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
  <symbol id="i-tk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></symbol>
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol>
  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
@@ -344,6 +346,7 @@ a.chip{color:var(--info);background:var(--infoS)}
   <button type="button" class="brand" id="bHome" aria-label="Go to Ledger (home)"><span class="mk" id="bMk">S</span><b id="bName">SMT</b><span>Ledger</span></button>
   <nav class="dnav" id="nav"><button data-v="khata">Ledger</button><button data-v="cash">Cash book</button><button data-v="labour">Labour</button><button data-v="settings">Settings</button></nav>
   <button class="syncp" id="syncP" hidden></button>
+  <button class="ico ghost" id="findB" aria-label="Search payments" title="Search payments"><svg class="i"><use href="#i-find"/></svg></button>
   <button class="ico ghost" id="reload" aria-label="Refresh"><svg class="i"><use href="#i-sync"/></svg></button>
  </div></header>
 
@@ -657,6 +660,43 @@ $('kNew').onclick=function(){var P=(D.people||[]).filter(function(p){return p.ac
   function(f){var id=f.get('p'),t=$('neT').querySelector('[aria-checked=true]').dataset.t;if(!id){toast('Choose a person first.','err');return false}setTimeout(function(){go('person',id);khataDialog(t)},60);return true},'Next');
  $('neT').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')})};
  $('neQ').oninput=function(){var q=this.value.toLowerCase().trim(),first=null;document.querySelectorAll('#neL label').forEach(function(l){l.hidden=!!q&&l.dataset.n.indexOf(q)<0;if(!l.hidden&&!first)first=l});var c=document.querySelector('#neL input:checked');if(first&&(!c||c.closest('label').hidden))first.querySelector('input').checked=true}};
+/* ---------- search payments: every entry in Ledger, Cash book and Labour ---------- */
+function findRows(){var R=[],P={},W={};(D.people||[]).forEach(function(p){P[p.id]=p});(D.workers||[]).forEach(function(w){W[w.id]=w});
+ (D.khata||[]).forEach(function(e){var p=P[e.personId]||{name:'?',currency:'PKR'},g=e.type==='gave',C=e.currency||p.currency;
+  R.push({k:'k',id:e.id,date:e.date,at:e.at||0,who:p.name,what:e.opening?'Old balance':g?'Given':'Paid back',out:g,amt:rs2(e.amount,C),n:[e.amount,e.fx],
+   meta:[fxTxt(e),e.note,e.method&&e.method!=='Cash'?e.method:'',e.account?acctName(e.account):'',e.ref?'Ref '+e.ref:''],tab:'Ledger',pid:e.personId})});
+ (D.cash||[]).forEach(function(c){if(c.source==='khata'||c.source==='labour')return;var i=c.type==='in',mv=c.source==='move';
+  R.push({k:'c',id:c.id,date:c.date,at:c.at||0,who:mv?c.party:(c.party||c.category||(i?'Received':'Spent')),what:mv?'Moved':i?'Received':'Spent',out:!i,amt:rs2(c.amount,c.currency||'PKR'),n:[c.amount],
+   meta:[mv?'':c.category,c.method&&c.method!=='Cash'?c.method:'',c.account?acctName(c.account):'',c.note,c.ref?'Ref '+c.ref:''],tab:'Cash book'})});
+ (D.labour||[]).forEach(function(e){if(e.type!=='pay')return;var w=W[e.workerId]||{name:'?'};
+  R.push({k:'l',id:e.id,date:e.date,at:e.at||0,who:w.name,what:'Paid',out:true,amt:rs2(e.amount,'PKR'),n:[e.amount],
+   meta:[e.note,e.method&&e.method!=='Cash'?e.method:'',e.account?acctName(e.account):'',e.ref?'Ref '+e.ref:''],tab:'Labour',wid:e.workerId})});
+ R.forEach(function(r){r.meta=r.meta.filter(function(m){return m&&m!==r.what&&m!==r.who});var d=String(r.date).split('-');
+  r.hay=[r.who,r.what,r.tab,r.amt,r.meta.join(' '),toDmy(r.date),fd(r.date),d.length===3?MF[+d[1]-1]:''].join(' ').toLowerCase();
+  r.dig=r.n.filter(function(x){return x}).map(function(x){return String(Math.round(x*100)/100)})});
+ return R.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.at-a.at})}
+function findMatch(r,toks){return toks.every(function(t){var d=t.replace(/,/g,'');
+ if(/^\d+(\.\d+)?$/.test(d)&&r.dig.some(function(x){return x.indexOf(d)>-1}))return true;return r.hay.indexOf(t)>-1})}
+function hl(s,toks){s=esc(s);toks.forEach(function(t){if(t.length<2)return;var e=esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');s=s.replace(new RegExp('('+e+')(?![^<]*>)','gi'),'<mark>$1</mark>')});return s}
+function findDialog(){var R=findRows(),F='all';
+ var d=dialog('<h3>Search payments</h3><input id="fsQ" type="search" placeholder="Name, amount, ref, note or date" aria-label="Search payments" autocomplete="off" enterkeyhint="search">'+
+  '<div class="seg" id="fsT" role="radiogroup" style="margin-top:10px"><button type="button" data-f="all" aria-checked="true">All</button><button type="button" data-f="in" aria-checked="false">Money in</button><button type="button" data-f="out" aria-checked="false">Money out</button></div>'+
+  '<div class="fs-n" id="fsN"></div><div class="bin fs" id="fsL"></div>',function(){return true},'Done',true);
+ $('dX').hidden=true;
+ function draw(){var q=$('fsQ').value.toLowerCase().trim(),toks=q?q.split(/\s+/):[],L=R.filter(function(r){return (F==='all'||(F==='out')===r.out)&&(!toks.length||findMatch(r,toks))}),N=L.length;
+  $('fsN').textContent=!R.length?'':!q&&F==='all'?'Latest entries · type to search all '+R.length:N===0?'':N+(N===1?' entry':' entries')+(N>150?' · showing the newest 150':'');
+  $('fsL').innerHTML=N?L.slice(0,150).map(function(r){return '<div class="row" data-fk="'+r.k+'" data-fid="'+esc(r.id)+'" tabindex="0"><div class="av '+(r.out?'out':'in')+'">'+ic(r.out?'up':'down')+'</div><div class="grow"><b>'+hl(r.who,toks)+'</b><span>'+
+   hl([fd(r.date),r.what].concat(r.meta).join(' · '),toks)+'</span><div class="chips"><span class="chip">'+r.tab+'</span></div></div><span class="amt '+(r.out?'rout':'gin')+'">'+hl(r.amt,toks)+'</span></div>'}).join('')
+   :empty('find',R.length?'Nothing found':'No entries yet',R.length?'Try fewer words, or only part of the amount or ref.':'Payments you add will show here.')}
+ $('fsQ').oninput=draw;$('fsQ').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();this.blur()}};
+ $('fsT').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;F=b.dataset.f;this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')});draw()};
+ $('fsL').onclick=function(e){var r=e.target.closest('[data-fk]');if(!r)return;var k=r.dataset.fk,id=r.dataset.fid;close();setTimeout(function(){
+  if(k==='k'){var x=(D.khata||[]).find(function(y){return y.id===id});if(x){go('person',x.personId);khataDialog(x.type,x)}}
+  else if(k==='l'){var w=(D.labour||[]).find(function(y){return y.id===id});if(w){go('worker',w.workerId);payDialog(w)}}
+  else{var c=(D.cash||[]).find(function(y){return y.id===id});if(c){go('cash');if(c.source==='move')moveDialog(c);else cashDialog(c.type,c)}}},60)};
+ $('fsL').onkeydown=function(e){if(e.key==='Enter'){var r=e.target.closest('[data-fk]');if(r)r.click()}};
+ draw();setTimeout(function(){$('fsQ').focus()},60)}
+$('findB').onclick=function(){if(D)findDialog()};
 $('kDues').onclick=function(){openPdf(this,call('duesPdf'))};
 function openPdf(btn,p){if(window.__PHONE){busy(btn,p).then(pdfReady,function(){});return}var w=null;try{w=window.open('','_blank')}catch(e){}busy(btn,p).then(function(url){if(w&&!w.closed)w.location.href=url;else{toast('PDF ready · it is in your Google Drive');window.open(url,'_blank')}},function(){if(w)w.close()})}
 
